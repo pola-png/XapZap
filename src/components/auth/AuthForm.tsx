@@ -28,7 +28,7 @@ const signUpSchema = z.object({
   email: z.string().email({ message: "Invalid email address." }),
   password: z.string().min(6, { message: "Password must be at least 6 characters." }),
   confirmPassword: z.string().min(6, { message: "Password must be at least 6 characters." }),
-  countryCode: z.string().min(1, { message: "Country code detection failed. Please check your connection." }),
+  countryCode: z.string().min(1, { message: "Country code detection failed or is missing." }),
   localPhoneNumber: z.string().min(7, { message: "Phone number must be at least 7 digits." }),
 }).refine((data) => data.password === data.confirmPassword, {
   message: "Passwords don't match.",
@@ -84,9 +84,10 @@ export default function AuthForm({ mode }: AuthFormProps) {
         })
         .catch(error => {
           console.error("Failed to detect country code:", error);
-          setCountryCodeError("Could not auto-detect country code.");
-          setDetectedCountryCode("N/A"); 
-          form.setValue("countryCode", "", { shouldValidate: true }); // Set to empty so Zod can catch it if required
+          setCountryCodeError("Could not auto-detect country code. Please ensure it's entered if not detected.");
+          setDetectedCountryCode(""); // Clear detected code on error
+          // Do not set countryCode to "N/A" here, let validation handle empty string.
+          form.setValue("countryCode", "", { shouldValidate: true });
         })
         .finally(() => {
           setIsDetectingCountryCode(false);
@@ -106,7 +107,8 @@ export default function AuthForm({ mode }: AuthFormProps) {
     // For sign-up, the full phone number would be: values.countryCode + values.localPhoneNumber
   }
 
-  const countryCodeToDisplay = isDetectingCountryCode ? "..." : (form.getValues("countryCode") || "N/A");
+  const countryCodeToDisplay = isDetectingCountryCode ? "..." : (form.getValues("countryCode") || (countryCodeError ? "N/A" : ""));
+
 
   return (
     <Card className="w-full max-w-md shadow-xl">
@@ -194,7 +196,7 @@ export default function AuthForm({ mode }: AuthFormProps) {
                         <FormControl>
                             <Input {...field} />
                         </FormControl>
-                        {/* Zod error for countryCode will appear here if not hidden, or can be shown explicitly below */}
+                         {/* Zod error for countryCode will appear here if not hidden, or can be shown explicitly below */}
                         </FormItem>
                     )}
                 />
@@ -206,7 +208,7 @@ export default function AuthForm({ mode }: AuthFormProps) {
                     <FormItem>
                       <FormLabel>Phone Number</FormLabel>
                       <div className="flex items-stretch space-x-2">
-                        <div className="relative w-[100px]">
+                        <div className="relative w-20"> {/* Adjusted width from w-[100px] to w-20 (80px) */}
                           <Input
                             value={countryCodeToDisplay}
                             readOnly
@@ -221,13 +223,14 @@ export default function AuthForm({ mode }: AuthFormProps) {
                           <Input type="tel" placeholder="Your number" {...localPhoneField} />
                         </FormControl>
                       </div>
-                      <FormMessage /> {/* Shows errors for localPhoneNumber */}
-                      {countryCodeError && !isDetectingCountryCode && !form.getValues("countryCode") && (
-                        <p className="text-sm font-medium text-destructive">{countryCodeError}</p>
-                      )}
-                       {/* Explicitly show Zod error for countryCode if it's empty after detection attempt */}
-                      {form.formState.errors.countryCode && (
+                      {/* Shows errors for localPhoneNumber first */}
+                      <FormMessage /> 
+                      {/* Then, if no localPhoneNumber error, show countryCode error or general detection error */}
+                      {!form.formState.errors.localPhoneNumber && form.formState.errors.countryCode && (
                         <p className="text-sm font-medium text-destructive">{form.formState.errors.countryCode.message}</p>
+                      )}
+                      {!form.formState.errors.localPhoneNumber && !form.formState.errors.countryCode && countryCodeError && (
+                         <p className="text-sm font-medium text-destructive">{countryCodeError}</p>
                       )}
                     </FormItem>
                   )}
