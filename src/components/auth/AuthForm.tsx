@@ -27,7 +27,7 @@ const signUpSchema = z.object({
   email: z.string().email({ message: "Invalid email address." }),
   password: z.string().min(6, { message: "Password must be at least 6 characters." }),
   confirmPassword: z.string().min(6, { message: "Password must be at least 6 characters." }),
-  phoneNumber: z.string().min(10, { message: "Phone number must be at least 10 digits." }).optional(), // As per requirement
+  phoneNumber: z.string().min(10, { message: "Phone number must be at least 10 digits." }), // As per requirement - no longer optional
 }).refine((data) => data.password === data.confirmPassword, {
   message: "Passwords don't match.",
   path: ["confirmPassword"],
@@ -147,7 +147,7 @@ export default function AuthForm({ mode }: AuthFormProps) {
                   name="phoneNumber"
                   render={({ field }) => (
                     <FormItem>
-                      <FormLabel>Phone Number (Optional)</FormLabel>
+                      <FormLabel>Phone Number</FormLabel>
                       <FormControl>
                         <Input type="tel" placeholder="+1234567890" {...field} />
                       </FormControl>
