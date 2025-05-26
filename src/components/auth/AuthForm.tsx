@@ -1,3 +1,4 @@
+
 "use client";
 
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -15,7 +16,7 @@ import {
 import { Input } from "@/components/ui/input";
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
 import Link from "next/link";
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { Eye, EyeOff, LogIn, UserPlus } from "lucide-react";
 
 const signInSchema = z.object({
@@ -27,7 +28,8 @@ const signUpSchema = z.object({
   email: z.string().email({ message: "Invalid email address." }),
   password: z.string().min(6, { message: "Password must be at least 6 characters." }),
   confirmPassword: z.string().min(6, { message: "Password must be at least 6 characters." }),
-  phoneNumber: z.string().min(10, { message: "Phone number must be at least 10 digits." }), // As per requirement - no longer optional
+  countryCode: z.string().min(1, { message: "Country code detection failed. Please check your connection." }),
+  localPhoneNumber: z.string().min(7, { message: "Phone number must be at least 7 digits." }),
 }).refine((data) => data.password === data.confirmPassword, {
   message: "Passwords don't match.",
   path: ["confirmPassword"],
@@ -47,7 +49,7 @@ export default function AuthForm({ mode }: AuthFormProps) {
     defaultValues: {
       email: "",
       password: "",
-      ...(isSignUp && { confirmPassword: "", phoneNumber: "" }),
+      ...(isSignUp && { confirmPassword: "", countryCode: "", localPhoneNumber: "" }),
     },
   });
 
@@ -55,16 +57,56 @@ export default function AuthForm({ mode }: AuthFormProps) {
   const [showPassword, setShowPassword] = useState(false);
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
 
+  // State for country code detection
+  const [detectedCountryCode, setDetectedCountryCode] = useState<string>("");
+  const [isDetectingCountryCode, setIsDetectingCountryCode] = useState(isSignUp);
+  const [countryCodeError, setCountryCodeError] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (isSignUp) {
+      setIsDetectingCountryCode(true);
+      setCountryCodeError(null);
+      fetch('https://ipapi.co/json/')
+        .then(response => {
+          if (!response.ok) {
+            throw new Error('Network response was not ok');
+          }
+          return response.json();
+        })
+        .then(data => {
+          if (data && data.country_calling_code) {
+            const code = data.country_calling_code;
+            setDetectedCountryCode(code);
+            form.setValue("countryCode", code, { shouldValidate: true });
+          } else {
+            throw new Error("Country code not found in response");
+          }
+        })
+        .catch(error => {
+          console.error("Failed to detect country code:", error);
+          setCountryCodeError("Could not auto-detect country code.");
+          setDetectedCountryCode("N/A"); 
+          form.setValue("countryCode", "", { shouldValidate: true }); // Set to empty so Zod can catch it if required
+        })
+        .finally(() => {
+          setIsDetectingCountryCode(false);
+        });
+    }
+  }, [isSignUp, form]);
+
 
   async function onSubmit(values: FormData) {
     setIsSubmitting(true);
-    console.log(values);
+    console.log("Form values:", values);
     // Simulate API call
     await new Promise(resolve => setTimeout(resolve, 1500));
     setIsSubmitting(false);
     // Handle actual sign-in/sign-up logic here
     // e.g., Firebase auth, redirect, show toast
+    // For sign-up, the full phone number would be: values.countryCode + values.localPhoneNumber
   }
+
+  const countryCodeToDisplay = isDetectingCountryCode ? "..." : (form.getValues("countryCode") || "N/A");
 
   return (
     <Card className="w-full max-w-md shadow-xl">
@@ -142,16 +184,51 @@ export default function AuthForm({ mode }: AuthFormProps) {
                     </FormItem>
                   )}
                 />
+                
+                {/* Hidden field for countryCode, its value is set programmatically */}
+                <FormField
+                    control={form.control}
+                    name="countryCode"
+                    render={({ field }) => (
+                        <FormItem className="hidden">
+                        <FormControl>
+                            <Input {...field} />
+                        </FormControl>
+                        {/* Zod error for countryCode will appear here if not hidden, or can be shown explicitly below */}
+                        </FormItem>
+                    )}
+                />
+
                 <FormField
                   control={form.control}
-                  name="phoneNumber"
-                  render={({ field }) => (
+                  name="localPhoneNumber" // Validates localPhoneNumber
+                  render={({ field: localPhoneField }) => (
                     <FormItem>
                       <FormLabel>Phone Number</FormLabel>
-                      <FormControl>
-                        <Input type="tel" placeholder="+1234567890" {...field} />
-                      </FormControl>
-                      <FormMessage />
+                      <div className="flex items-stretch space-x-2">
+                        <div className="relative w-[100px]">
+                          <Input
+                            value={countryCodeToDisplay}
+                            readOnly
+                            className="h-full text-center bg-muted/50 pr-2 focus-visible:ring-0 focus-visible:ring-offset-0"
+                            aria-label="Country Code"
+                          />
+                          {isDetectingCountryCode && (
+                            <div className="absolute right-2 top-1/2 -translate-y-1/2 h-4 w-4 animate-spin rounded-full border-2 border-primary border-t-transparent"></div>
+                          )}
+                        </div>
+                        <FormControl className="flex-1">
+                          <Input type="tel" placeholder="Your number" {...localPhoneField} />
+                        </FormControl>
+                      </div>
+                      <FormMessage /> {/* Shows errors for localPhoneNumber */}
+                      {countryCodeError && !isDetectingCountryCode && !form.getValues("countryCode") && (
+                        <p className="text-sm font-medium text-destructive">{countryCodeError}</p>
+                      )}
+                       {/* Explicitly show Zod error for countryCode if it's empty after detection attempt */}
+                      {form.formState.errors.countryCode && (
+                        <p className="text-sm font-medium text-destructive">{form.formState.errors.countryCode.message}</p>
+                      )}
                     </FormItem>
                   )}
                 />
@@ -159,7 +236,7 @@ export default function AuthForm({ mode }: AuthFormProps) {
             )}
           </CardContent>
           <CardFooter className="flex flex-col space-y-4">
-            <Button type="submit" className="w-full" disabled={isSubmitting}>
+            <Button type="submit" className="w-full" disabled={isSubmitting || (isSignUp && isDetectingCountryCode)}>
                {isSubmitting ? (
                 <svg className="animate-spin -ml-1 mr-3 h-5 w-5 text-white" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
                   <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4"></circle>
@@ -187,3 +264,4 @@ export default function AuthForm({ mode }: AuthFormProps) {
     </Card>
   );
 }
+
