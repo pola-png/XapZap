@@ -19,20 +19,36 @@ import {
 import { Input } from '@/components/ui/input';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
-import { Terminal } from "lucide-react";
+import { AlertTriangle, Terminal } from "lucide-react";
+
+// Mock user data - in a real app, this would come from a database
+const mockUsers: Array<z.infer<typeof signUpSchemaInternal>> = [
+  {
+    name: 'Test User',
+    email: 'test@example.com',
+    password: 'password123',
+    countryCode: '+1',
+    localPhoneNumber: '5551234567'
+  }
+];
 
 const signInSchema = z.object({
   email: z.string().email({ message: 'Invalid email address.' }),
   password: z.string().min(1, { message: 'Password is required.' }),
 });
 
-const signUpSchema = z.object({
+// Internal schema for mockUsers and form, includes password
+const signUpSchemaInternal = z.object({
   name: z.string().min(1, { message: 'Name is required.' }),
   email: z.string().email({ message: 'Invalid email address.' }),
   password: z.string().min(6, { message: 'Password must be at least 6 characters.' }),
   countryCode: z.string().min(1, { message: 'Country code is required.' }),
   localPhoneNumber: z.string().min(1, { message: 'Phone number is required.' }),
 });
+
+// Schema for form validation (excluding direct password storage in 'values' after submission if sensitive)
+const signUpSchemaForm = signUpSchemaInternal;
+
 
 type AuthFormProps = {
   mode: 'signin' | 'signup';
@@ -44,9 +60,10 @@ export default function AuthForm({ mode }: AuthFormProps) {
   const [isDetectingCountryCode, setIsDetectingCountryCode] = useState(false);
   const [detectedCountryCode, setDetectedCountryCode] = useState('');
   const [countryCodeDetectionError, setCountryCodeDetectionError] = useState<string | null>(null);
+  const [formError, setFormError] = useState<string | null>(null);
 
   const isSignUp = mode === 'signup';
-  const schema = isSignUp ? signUpSchema : signInSchema;
+  const schema = isSignUp ? signUpSchemaForm : signInSchema;
 
   const form = useForm<z.infer<typeof schema>>({
     resolver: zodResolver(schema),
@@ -81,23 +98,52 @@ export default function AuthForm({ mode }: AuthFormProps) {
 
   async function onSubmit(values: z.infer<typeof schema>) {
     setIsLoading(true);
+    setFormError(null);
     console.log('Form submitted for:', mode, values);
 
     // Simulate API call
-    await new Promise(resolve => setTimeout(resolve, 1500));
+    await new Promise(resolve => setTimeout(resolve, 1000));
 
     if (mode === 'signup') {
-      setIsLoading(false);
-      // Simulate sending a welcome email
-      console.log(`Simulating: Welcome email sent to ${values.email}`);
-      alert('Sign up successful! Welcome to XapZap. A confirmation email (simulated) has been sent to your address. You are now signed in.');
-      router.push('/'); // Redirect to the main app page (home feed)
+      const typedValues = values as z.infer<typeof signUpSchemaInternal>;
+      const existingUser = mockUsers.find(user => user.email === typedValues.email);
+      if (existingUser) {
+        setFormError('An account with this email already exists. Please sign in or use a different email.');
+        setIsLoading(false);
+        return;
+      }
+      // Simulate adding user to mock database
+      mockUsers.push(typedValues);
+      console.log('Simulating: New user added to mockUsers', typedValues.email);
+      alert(`Sign up successful! Welcome to XapZap, ${typedValues.name}!\nA confirmation email (simulated) has been sent to ${typedValues.email}. You are now signed in.`);
+      router.push('/'); // Redirect to the home page
     } else { // signin mode
-      setIsLoading(false);
-      alert('Sign in successful! Welcome back!');
-      router.push('/chat'); // Redirect to the chat page
+      const typedValues = values as z.infer<typeof signInSchema>;
+      const existingUser = mockUsers.find(user => user.email === typedValues.email);
+      if (!existingUser) {
+        setFormError('User not found. Please check your email or sign up.');
+        setIsLoading(false);
+        return;
+      }
+      if (existingUser.password !== typedValues.password) {
+        setFormError('Incorrect password. Please try again.');
+        setIsLoading(false);
+        return;
+      }
+      alert(`Sign in successful! Welcome back, ${existingUser.name}!`);
+      router.push('/'); // Redirect to the home page
     }
+    setIsLoading(false);
   }
+
+  const handleForgotPassword = () => {
+    const email = form.getValues("email");
+    if (email) {
+      alert(`If an account exists for ${email}, a password reset link (simulated) has been sent.`);
+    } else {
+      alert("Please enter your email address first to reset your password.");
+    }
+  };
 
   return (
     <Card className="w-full max-w-md shadow-xl bg-card/80 backdrop-blur-sm">
@@ -112,6 +158,13 @@ export default function AuthForm({ mode }: AuthFormProps) {
       <CardContent>
         <Form {...form}>
           <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
+            {formError && (
+              <Alert variant="destructive">
+                <AlertTriangle className="h-4 w-4" />
+                <AlertTitle>Authentication Error</AlertTitle>
+                <AlertDescription>{formError}</AlertDescription>
+              </Alert>
+            )}
             {isSignUp && (
               <FormField
                 control={form.control}
@@ -169,7 +222,7 @@ export default function AuthForm({ mode }: AuthFormProps) {
                               {...field} 
                               disabled={isLoading || (isDetectingCountryCode && !detectedCountryCode)} 
                               value={isDetectingCountryCode && !detectedCountryCode && !field.value ? "..." : field.value || detectedCountryCode}
-                              readOnly={!!detectedCountryCode && !countryCodeDetectionError} // Make read-only if detected successfully
+                              readOnly={!!detectedCountryCode && !countryCodeDetectionError}
                             />
                           </FormControl>
                         </FormItem>
@@ -188,7 +241,7 @@ export default function AuthForm({ mode }: AuthFormProps) {
                     />
                   </div>
                   <FormMessage>
-                    {form.formState.errors.countryCode?.message || form.formState.errors.localPhoneNumber?.message}
+                    { (form.formState.errors as any).countryCode?.message || (form.formState.errors as any).localPhoneNumber?.message}
                   </FormMessage>
                 </FormItem>
 
@@ -212,6 +265,22 @@ export default function AuthForm({ mode }: AuthFormProps) {
                 )}
               </>
             )}
+            
+            {!isSignUp && (
+              <div className="text-right">
+                <Button
+                  type="button"
+                  variant="link"
+                  size="sm"
+                  className="p-0 h-auto text-xs text-primary"
+                  onClick={handleForgotPassword}
+                  disabled={isLoading}
+                >
+                  Forgot password?
+                </Button>
+              </div>
+            )}
+
             <Button type="submit" className="w-full" disabled={isLoading || (isSignUp && isDetectingCountryCode)}>
               {isLoading ? (isSignUp ? 'Creating Account...' : 'Signing In...') : (isSignUp ? 'Sign Up' : 'Sign In')}
             </Button>
