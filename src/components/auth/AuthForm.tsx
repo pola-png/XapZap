@@ -19,7 +19,7 @@ import {
 import { Input } from '@/components/ui/input';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
-import { AlertTriangle, Terminal, Eye, EyeOff } from "lucide-react"; // Added Eye and EyeOff
+import { AlertTriangle, Terminal, Eye, EyeOff } from "lucide-react"; 
 
 // Mock user data - in a real app, this would come from a database
 const mockUsers: Array<z.infer<typeof signUpSchemaInternal>> = [
@@ -61,7 +61,7 @@ export default function AuthForm({ mode }: AuthFormProps) {
   const [detectedCountryCode, setDetectedCountryCode] = useState('');
   const [countryCodeDetectionError, setCountryCodeDetectionError] = useState<string | null>(null);
   const [formError, setFormError] = useState<string | null>(null);
-  const [showPassword, setShowPassword] = useState(false); // State for password visibility
+  const [showPassword, setShowPassword] = useState(false); 
 
   const isSignUp = mode === 'signup';
   const schema = isSignUp ? signUpSchemaForm : signInSchema;
@@ -217,7 +217,7 @@ export default function AuthForm({ mode }: AuthFormProps) {
                         placeholder="••••••••"
                         {...field}
                         disabled={isLoading}
-                        className="pr-10" // Add padding to make space for the icon
+                        className="pr-10" 
                       />
                       <Button
                         type="button"
@@ -226,7 +226,7 @@ export default function AuthForm({ mode }: AuthFormProps) {
                         className="absolute inset-y-0 right-0 h-full px-3 text-muted-foreground hover:text-foreground"
                         onClick={togglePasswordVisibility}
                         aria-label={showPassword ? "Hide password" : "Show password"}
-                        tabIndex={-1} // Keep it out of tab order
+                        tabIndex={-1} 
                       >
                         {showPassword ? <EyeOff className="h-5 w-5" /> : <Eye className="h-5 w-5" />}
                       </Button>
@@ -252,7 +252,7 @@ export default function AuthForm({ mode }: AuthFormProps) {
                               {...field} 
                               disabled={isLoading || (isDetectingCountryCode && !detectedCountryCode)} 
                               value={isDetectingCountryCode && !detectedCountryCode && !field.value ? "..." : field.value || detectedCountryCode}
-                              readOnly={!!detectedCountryCode && !countryCodeDetectionError} // Make it read-only if code detected successfully
+                              readOnly={!!detectedCountryCode && !countryCodeDetectionError} 
                             />
                           </FormControl>
                         </FormItem>
@@ -270,28 +270,22 @@ export default function AuthForm({ mode }: AuthFormProps) {
                       )}
                     />
                   </div>
-                  {/* Consolidate phone number error messages */}
                   <FormMessage>
                     { (form.formState.errors as any).countryCode?.message || (form.formState.errors as any).localPhoneNumber?.message || (form.formState.errors as any).phoneNumber?.message}
                   </FormMessage>
                 </FormItem>
 
                 {isDetectingCountryCode && (
-                  <Alert variant="default" className="bg-secondary/50">
+                  <div className="p-2 text-xs text-muted-foreground border rounded-md flex items-center gap-2 bg-background/50">
                     <Terminal className="h-4 w-4" />
-                    <AlertTitle className="text-xs">Heads up!</AlertTitle>
-                    <AlertDescription className="text-xs">
-                      Detecting country code...
-                    </AlertDescription>
-                  </Alert>
+                    <span>Detecting country code...</span>
+                  </div>
                 )}
                 {countryCodeDetectionError && (
                   <Alert variant="destructive">
-                    <Terminal className="h-4 w-4" />
-                    <AlertTitle className="text-xs">Detection Failed</AlertTitle>
-                    <AlertDescription className="text-xs">
-                      {countryCodeDetectionError}
-                    </AlertDescription>
+                    <AlertTriangle className="h-4 w-4" />
+                    <AlertTitle>Detection Failed</AlertTitle>
+                    <AlertDescription>{countryCodeDetectionError}</AlertDescription>
                   </Alert>
                 )}
               </>
