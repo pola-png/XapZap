@@ -11,42 +11,56 @@ import NextImage from "next/image"; // Renamed to avoid conflict with global Ima
 
 export default function UploadPage() {
   const [text, setText] = useState("");
-  const [imagePreview, setImagePreview] = useState<string | null>(null);
-  const [imageFile, setImageFile] = useState<File | null>(null);
+  const [imagePreviews, setImagePreviews] = useState<string[]>([]);
+  const [imageFiles, setImageFiles] = useState<File[]>([]);
   const [isSubmitting, setIsSubmitting] = useState(false);
 
   const handleImageChange = (event: ChangeEvent<HTMLInputElement>) => {
-    if (event.target.files && event.target.files[0]) {
-      const file = event.target.files[0];
-      setImageFile(file);
-      const reader = new FileReader();
-      reader.onloadend = () => {
-        setImagePreview(reader.result as string);
-      };
-      reader.readAsDataURL(file);
-      event.target.value = ""; // Reset file input
+    if (event.target.files) {
+      const filesArray = Array.from(event.target.files);
+      
+      const promises = filesArray.map(file => {
+        return new Promise<{ preview: string, file: File }>((resolve, reject) => {
+          const reader = new FileReader();
+          reader.onloadend = () => {
+            resolve({ preview: reader.result as string, file });
+          };
+          reader.onerror = reject;
+          reader.readAsDataURL(file);
+        });
+      });
+
+      Promise.all(promises).then(results => {
+        const newFilesToAdd = results.map(r => r.file);
+        const newPreviewsToAdd = results.map(r => r.preview);
+        setImageFiles(prev => [...prev, ...newFilesToAdd]);
+        setImagePreviews(prev => [...prev, ...newPreviewsToAdd]);
+      }).catch(error => {
+          console.error("Error reading files:", error);
+          // TODO: Add user-facing error message (e.g., toast)
+      });
+
+      event.target.value = ""; // Reset file input to allow re-selecting the same file(s) if needed
     }
   };
 
-  const removeImage = () => {
-    setImagePreview(null);
-    setImageFile(null);
+  const removeImage = (indexToRemove: number) => {
+    setImagePreviews(prev => prev.filter((_, index) => index !== indexToRemove));
+    setImageFiles(prev => prev.filter((_, index) => index !== indexToRemove));
   };
 
   const handleSubmit = async (event: FormEvent) => {
     event.preventDefault();
-    if (!text && !imageFile) return; // Prevent submission if both are empty
+    if (!text.trim() && imageFiles.length === 0) return; 
 
     setIsSubmitting(true);
-    // Simulate API call
     await new Promise(resolve => setTimeout(resolve, 1500));
-    console.log("Submitting post:", { text, imageName: imageFile?.name, imageSize: imageFile?.size });
-    // Reset form
+    console.log("Submitting post:", { text, imageCount: imageFiles.length, imageNames: imageFiles.map(f => f.name) });
+    
     setText("");
-    setImageFile(null);
-    setImagePreview(null);
+    setImageFiles([]);
+    setImagePreviews([]);
     setIsSubmitting(false);
-    // Show toast notification for success (assuming useToast hook is available and configured)
     // Example: toast({ title: "Post Created!", description: "Your post has been successfully uploaded." });
   };
 
@@ -55,7 +69,7 @@ export default function UploadPage() {
       <h1 className="text-2xl font-bold text-center text-primary mb-6">Create New Post</h1>
       
       <form onSubmit={handleSubmit} className="space-y-6">
-        <div>
+        <div> {/* Container for Textarea and Previews */}
           <Label htmlFor="postText" className="sr-only">What's on your mind?</Label>
           <Textarea
             id="postText"
@@ -63,26 +77,29 @@ export default function UploadPage() {
             value={text}
             onChange={(e) => setText(e.target.value)}
             className="min-h-[120px] text-base w-full rounded-md shadow-sm focus:ring-primary focus:border-primary"
-            maxLength={1000}
+            // No maxLength, no character counter
           />
-          <p className="text-xs text-muted-foreground mt-1 text-right">{text.length} / 1000</p>
-        </div>
 
-        {imagePreview && (
-          <div className="relative w-full aspect-video rounded-lg overflow-hidden border shadow-sm">
-            <NextImage src={imagePreview} alt="Selected image preview" layout="fill" objectFit="contain" data-ai-hint="user uploaded content" />
-            <Button
-              type="button"
-              variant="destructive"
-              size="icon"
-              className="absolute top-2 right-2 h-8 w-8 rounded-full shadow-md"
-              onClick={removeImage}
-              aria-label="Remove image"
-            >
-              <X className="h-4 w-4" />
-            </Button>
-          </div>
-        )}
+          {imagePreviews.length > 0 && (
+            <div className="mt-2 flex flex-wrap gap-2"> {/* Minimal space before previews, gap between previews */}
+              {imagePreviews.map((preview, index) => (
+                <div key={index} className="relative w-24 h-24 rounded-md overflow-hidden border shadow-sm data-ai-hint='user uploaded content'">
+                  <NextImage src={preview} alt={`Selected image preview ${index + 1}`} layout="fill" objectFit="cover" />
+                  <Button
+                    type="button"
+                    variant="destructive"
+                    size="icon"
+                    className="absolute top-1 right-1 h-6 w-6 p-0 rounded-full shadow-md" // Smaller remove button
+                    onClick={() => removeImage(index)}
+                    aria-label={`Remove image ${index + 1}`}
+                  >
+                    <X className="h-3 w-3" />
+                  </Button>
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
 
         <div>
           <Label
@@ -90,16 +107,23 @@ export default function UploadPage() {
             className="inline-flex items-center space-x-2 cursor-pointer text-primary hover:text-primary/80 transition-colors py-2 px-3 rounded-md hover:bg-primary/10 border border-dashed border-primary/50"
           >
             <ImagePlus className="h-5 w-5" />
-            <span>{imagePreview ? "Change Image" : "Add Image"}</span>
+            <span>{imagePreviews.length > 0 ? "Add More Images" : "Add Images"}</span>
           </Label>
-          <Input id="postImage" type="file" className="hidden" accept="image/png, image/jpeg, image/gif" onChange={handleImageChange} />
-          <p className="text-xs text-muted-foreground mt-1 ml-1">PNG, JPG, GIF up to 10MB.</p>
+          <Input 
+            id="postImage" 
+            type="file" 
+            className="hidden" 
+            accept="image/png, image/jpeg, image/gif" 
+            onChange={handleImageChange} 
+            multiple // Allow multiple file selection
+          />
+          {/* Text hint removed */}
         </div>
 
         <Button 
           type="submit" 
           className="w-full text-lg py-3 rounded-md shadow-md flex items-center justify-center space-x-2" 
-          disabled={isSubmitting || (!text.trim() && !imageFile)}
+          disabled={isSubmitting || (!text.trim() && imageFiles.length === 0)}
         >
           {isSubmitting ? (
             <svg className="animate-spin h-5 w-5 text-white" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
