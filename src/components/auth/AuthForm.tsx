@@ -1,7 +1,7 @@
 
 'use client';
 
-import type * as z from 'zod';
+import * as z from 'zod'; // Added Zod import
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useForm } from 'react-hook-form';
 import { useRouter } from 'next/navigation';
@@ -28,7 +28,6 @@ const signUpSchema = z.object({
   name: z.string().min(1, { message: 'Name is required.' }),
   email: z.string().email({ message: 'Invalid email address.' }),
   password: z.string().min(6, { message: 'Password must be at least 6 characters.' }),
-  phoneNumber: z.string().min(10, { message: 'Phone number must be at least 10 digits.' }).optional(),
 });
 
 type AuthFormProps = {
@@ -38,43 +37,33 @@ type AuthFormProps = {
 export default function AuthForm({ mode }: AuthFormProps) {
   const router = useRouter();
   const [isLoading, setIsLoading] = useState(false);
-  const [error, setError] = useState<string | null>(null); // General error state
 
   const isSignUp = mode === 'signup';
   const schema = isSignUp ? signUpSchema : signInSchema;
 
   const form = useForm<z.infer<typeof schema>>({
     resolver: zodResolver(schema),
-    defaultValues: isSignUp 
-      ? { name: '', email: '', password: '', phoneNumber: '' }
+    defaultValues: isSignUp
+      ? { name: '', email: '', password: '' }
       : { email: '', password: '' },
   });
 
   async function onSubmit(values: z.infer<typeof schema>) {
     setIsLoading(true);
-    setError(null);
     console.log('Form submitted for:', mode, values);
 
     // Simulate API call
     await new Promise(resolve => setTimeout(resolve, 1000));
 
-    // Simulated success/error
     if (mode === 'signup') {
-      // Simulate a successful sign-up
       setIsLoading(false);
-      console.log('Sign up successful! Redirecting to sign in.');
       alert('Sign up successful! Please sign in with your new account.');
       router.push('/auth/sign-in');
     } else {
-      // Simulate a successful sign-in
       setIsLoading(false);
-      console.log('Sign in successful! Redirecting to app home.');
       alert('Sign in successful! Welcome back!');
-      router.push('/'); // Redirect to the app's main page (currently the root page from reset)
+      router.push('/'); // Redirect to the main app page
     }
-    // Example of simulated error:
-    // setError("Authentication failed. Please try again.");
-    // setIsLoading(false);
   }
 
   return (
@@ -131,22 +120,6 @@ export default function AuthForm({ mode }: AuthFormProps) {
                 </FormItem>
               )}
             />
-            {isSignUp && (
-              <FormField
-                control={form.control}
-                name="phoneNumber"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel>Phone Number (Optional)</FormLabel>
-                    <FormControl>
-                      <Input placeholder="Your Phone Number" {...field} disabled={isLoading} />
-                    </FormControl>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
-            )}
-            {error && <p className="text-sm font-medium text-destructive">{error}</p>}
             <Button type="submit" className="w-full" disabled={isLoading}>
               {isLoading ? (isSignUp ? 'Creating Account...' : 'Signing In...') : (isSignUp ? 'Sign Up' : 'Sign In')}
             </Button>
