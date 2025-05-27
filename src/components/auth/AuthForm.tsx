@@ -7,6 +7,14 @@ import { useForm } from 'react-hook-form';
 import { useRouter } from 'next/navigation';
 import { useEffect, useState } from 'react';
 
+import { auth } from '@/lib/firebase'; // Import Firebase auth instance
+import { 
+  createUserWithEmailAndPassword, 
+  signInWithEmailAndPassword,
+  sendPasswordResetEmail,
+  // updateProfile // If you want to set display name right after signup
+} from "firebase/auth";
+
 import { Button } from '@/components/ui/button';
 import {
   Form,
@@ -19,22 +27,11 @@ import {
 import { Input } from '@/components/ui/input';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
-import { AlertTriangle, Eye, EyeOff, Loader2 } from "lucide-react"; 
-
-// Mock user data - in a real app, this would come from a database
-const mockUsers: Array<z.infer<typeof signUpSchemaInternal>> = [
-  {
-    name: 'Test User',
-    email: 'test@example.com',
-    password: 'password123',
-    countryCode: '+1',
-    localPhoneNumber: '5551234567'
-  }
-];
+import { AlertTriangle, Eye, EyeOff, Loader2 } from "lucide-react";
 
 const signInSchema = z.object({
   email: z.string().email({ message: 'Invalid email address.' }),
-  password: z.string().min(1, { message: 'Password is required.' }),
+  password: z.string().min(6, { message: 'Password must be at least 6 characters.' }), // Firebase default is 6
 });
 
 const signUpSchemaInternal = z.object({
@@ -47,7 +44,6 @@ const signUpSchemaInternal = z.object({
 
 const signUpSchemaForm = signUpSchemaInternal;
 
-
 type AuthFormProps = {
   mode: 'signin' | 'signup';
 };
@@ -59,7 +55,7 @@ export default function AuthForm({ mode }: AuthFormProps) {
   const [detectedCountryCode, setDetectedCountryCode] = useState('');
   const [countryCodeDetectionError, setCountryCodeDetectionError] = useState<string | null>(null);
   const [formError, setFormError] = useState<string | null>(null);
-  const [showPassword, setShowPassword] = useState(false); 
+  const [showPassword, setShowPassword] = useState(false);
 
   const isSignUp = mode === 'signup';
   const schema = isSignUp ? signUpSchemaForm : signInSchema;
@@ -88,12 +84,14 @@ export default function AuthForm({ mode }: AuthFormProps) {
             setDetectedCountryCode(code);
             form.setValue('countryCode', code, { shouldValidate: true });
           } else {
-            setCountryCodeDetectionError('Could not automatically detect country code. Please enter it manually.');
+            // setCountryCodeDetectionError('Could not automatically detect country code. Please enter it manually.');
+            console.warn('Could not automatically detect country code via ipapi.co. User may need to enter manually.');
           }
         })
         .catch((error) => {
           console.error("Failed to fetch country code:", error);
-          setCountryCodeDetectionError('Failed to fetch country code. Please enter it manually.');
+          // setCountryCodeDetectionError('Failed to fetch country code. Please enter it manually.');
+          console.warn('Failed to fetch country code via ipapi.co. User may need to enter manually.');
         })
         .finally(() => {
           setIsDetectingCountryCode(false);
@@ -101,44 +99,66 @@ export default function AuthForm({ mode }: AuthFormProps) {
     }
   }, [isSignUp, form]);
 
+  const handleFirebaseError = (error: any) => {
+    console.error("Firebase Auth Error:", error);
+    switch (error.code) {
+      case 'auth/invalid-email':
+        setFormError('Invalid email address format.');
+        break;
+      case 'auth/user-disabled':
+        setFormError('This user account has been disabled.');
+        break;
+      case 'auth/user-not-found':
+        setFormError('No user found with this email. Please sign up.');
+        break;
+      case 'auth/wrong-password':
+        setFormError('Incorrect password. Please try again.');
+        break;
+      case 'auth/email-already-in-use':
+        setFormError('This email address is already in use. Please sign in.');
+        break;
+      case 'auth/weak-password':
+        setFormError('Password is too weak. It should be at least 6 characters.');
+        break;
+      case 'auth/invalid-credential':
+         setFormError('Invalid credentials. Please check your email and password.');
+         break;
+      default:
+        setFormError('An unexpected error occurred. Please try again.');
+    }
+  };
+
   async function onSubmit(values: z.infer<typeof schema>) {
     setIsLoading(true);
     setFormError(null);
-    console.log('Form submitted for:', mode, values);
+    
+    const email = values.email;
+    const password = values.password;
 
-    // Simulate API call
-    await new Promise(resolve => setTimeout(resolve, 1000));
-
-    if (mode === 'signup') {
-      const typedValues = values as z.infer<typeof signUpSchemaInternal>;
-      const existingUser = mockUsers.find(user => user.email === typedValues.email);
-      if (existingUser) {
-        setFormError('An account with this email already exists. Please sign in or use a different email.');
-        setIsLoading(false);
-        return;
+    try {
+      if (mode === 'signup') {
+        const typedValues = values as z.infer<typeof signUpSchemaInternal>;
+        // const name = typedValues.name; // For updateProfile if needed
+        // const phoneNumber = `${typedValues.countryCode}${typedValues.localPhoneNumber}`; // For updateProfile if needed
+        
+        const userCredential = await createUserWithEmailAndPassword(auth, email, password);
+        // Optionally update user profile here if needed (e.g., displayName, photoURL)
+        // await updateProfile(userCredential.user, { displayName: name });
+        
+        console.log('Sign up successful:', userCredential.user);
+        alert(`Sign up successful! Welcome to XapZap, ${typedValues.name}!\nA confirmation email (simulated) has been sent to ${email}. You are now signed in.`);
+        router.push('/'); 
+      } else { // Sign-in mode
+        const userCredential = await signInWithEmailAndPassword(auth, email, password);
+        console.log('Sign in successful:', userCredential.user);
+        // alert(`Sign in successful! Welcome back!`); // Redundant if redirecting immediately
+        router.push('/');
       }
-      // Simulate adding user to mock database
-      mockUsers.push(typedValues);
-      console.log('Simulating: New user added to mockUsers', typedValues.email);
-      alert(`Sign up successful! Welcome to XapZap, ${typedValues.name}!\nA confirmation email (simulated) has been sent to ${typedValues.email}. You are now signed in.`);
-      router.push('/'); 
-    } else { 
-      const typedValues = values as z.infer<typeof signInSchema>;
-      const existingUser = mockUsers.find(user => user.email === typedValues.email);
-      if (!existingUser) {
-        setFormError('User not found. Please check your email or sign up.');
-        setIsLoading(false);
-        return;
-      }
-      if (existingUser.password !== typedValues.password) {
-        setFormError('Incorrect password. Please try again.');
-        setIsLoading(false);
-        return;
-      }
-      alert(`Sign in successful! Welcome back, ${existingUser.name}!`);
-      router.push('/'); 
+    } catch (error: any) {
+      handleFirebaseError(error);
+    } finally {
+      setIsLoading(false);
     }
-    setIsLoading(false);
   }
 
   const handleForgotPassword = () => {
@@ -241,15 +261,17 @@ export default function AuthForm({ mode }: AuthFormProps) {
                       name="countryCode"
                       render={({ field }) => (
                         <FormItem className="w-20">
+                           {/* Removed Label from here as parent FormItem has one */}
                           <FormControl>
                             <Input 
                               placeholder="+1" 
                               {...field} 
                               disabled={isLoading || (isDetectingCountryCode && !detectedCountryCode)} 
-                              value={isDetectingCountryCode && !detectedCountryCode && !field.value ? "..." : field.value || detectedCountryCode}
-                              readOnly={!!detectedCountryCode && !countryCodeDetectionError} 
+                              value={(isDetectingCountryCode && !field.value && !detectedCountryCode) ? "..." : field.value || detectedCountryCode}
+                              // readOnly={!!detectedCountryCode && !countryCodeDetectionError} // Allow manual edit
                             />
                           </FormControl>
+                          {/* FormMessage for countryCode will appear below the combined phone number field */}
                         </FormItem>
                       )}
                     />
@@ -258,25 +280,28 @@ export default function AuthForm({ mode }: AuthFormProps) {
                       name="localPhoneNumber"
                       render={({ field }) => (
                         <FormItem className="flex-1">
+                          {/* Removed Label from here */}
                           <FormControl>
                             <Input type="tel" placeholder="Your phone number" {...field} disabled={isLoading} />
                           </FormControl>
+                          {/* FormMessage for localPhoneNumber will appear below */}
                         </FormItem>
                       )}
                     />
                   </div>
+                   {/* Combined FormMessage for phone parts */}
                    <FormMessage>
-                    { (form.formState.errors as any).countryCode?.message || (form.formState.errors as any).localPhoneNumber?.message }
+                    { (form.formState.errors.countryCode?.message as string) || (form.formState.errors.localPhoneNumber?.message as string) }
                   </FormMessage>
                 </FormItem>
 
-                {countryCodeDetectionError && (
-                  <Alert variant="destructive">
+                {/* {countryCodeDetectionError && (
+                  <Alert variant="destructive" className="mt-2">
                     <AlertTriangle className="h-4 w-4" />
-                    <AlertTitle>Detection Failed</AlertTitle>
+                    <AlertTitle>Detection Info</AlertTitle>
                     <AlertDescription>{countryCodeDetectionError}</AlertDescription>
                   </Alert>
-                )}
+                )} */}
               </>
             )}
             
@@ -295,7 +320,7 @@ export default function AuthForm({ mode }: AuthFormProps) {
               </div>
             )}
 
-            <Button type="submit" className="w-full" disabled={isLoading || (isSignUp && isDetectingCountryCode)}>
+            <Button type="submit" className="w-full" disabled={isLoading || (isSignUp && isDetectingCountryCode && !form.getValues('countryCode'))}>
               {isLoading ? (
                 <>
                  <Loader2 className="mr-2 h-4 w-4 animate-spin" />
@@ -323,4 +348,3 @@ export default function AuthForm({ mode }: AuthFormProps) {
     </Card>
   );
 }
-
