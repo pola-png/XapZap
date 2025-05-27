@@ -19,7 +19,7 @@ import {
 import { Input } from '@/components/ui/input';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
-import { AlertTriangle, Terminal } from "lucide-react";
+import { AlertTriangle, Terminal, Eye, EyeOff } from "lucide-react"; // Added Eye and EyeOff
 
 // Mock user data - in a real app, this would come from a database
 const mockUsers: Array<z.infer<typeof signUpSchemaInternal>> = [
@@ -61,6 +61,7 @@ export default function AuthForm({ mode }: AuthFormProps) {
   const [detectedCountryCode, setDetectedCountryCode] = useState('');
   const [countryCodeDetectionError, setCountryCodeDetectionError] = useState<string | null>(null);
   const [formError, setFormError] = useState<string | null>(null);
+  const [showPassword, setShowPassword] = useState(false); // State for password visibility
 
   const isSignUp = mode === 'signup';
   const schema = isSignUp ? signUpSchemaForm : signInSchema;
@@ -77,7 +78,12 @@ export default function AuthForm({ mode }: AuthFormProps) {
       setIsDetectingCountryCode(true);
       setCountryCodeDetectionError(null);
       fetch('https://ipapi.co/json/')
-        .then(response => response.json())
+        .then(response => {
+            if (!response.ok) {
+                throw new Error(`HTTP error! status: ${response.status}`);
+            }
+            return response.json();
+        })
         .then(data => {
           if (data && data.country_calling_code) {
             const code = data.country_calling_code.startsWith('+') ? data.country_calling_code : `+${data.country_calling_code}`;
@@ -87,7 +93,8 @@ export default function AuthForm({ mode }: AuthFormProps) {
             setCountryCodeDetectionError('Could not automatically detect country code. Please enter it manually.');
           }
         })
-        .catch(() => {
+        .catch((error) => {
+          console.error("Failed to fetch country code:", error);
           setCountryCodeDetectionError('Failed to fetch country code. Please enter it manually.');
         })
         .finally(() => {
@@ -145,6 +152,10 @@ export default function AuthForm({ mode }: AuthFormProps) {
     }
   };
 
+  const togglePasswordVisibility = () => {
+    setShowPassword(prev => !prev);
+  };
+
   return (
     <Card className="w-full max-w-md shadow-xl bg-card/80 backdrop-blur-sm">
       <CardHeader>
@@ -200,7 +211,26 @@ export default function AuthForm({ mode }: AuthFormProps) {
                 <FormItem>
                   <FormLabel>Password</FormLabel>
                   <FormControl>
-                    <Input type="password" placeholder="••••••••" {...field} disabled={isLoading} />
+                    <div className="relative">
+                      <Input
+                        type={showPassword ? 'text' : 'password'}
+                        placeholder="••••••••"
+                        {...field}
+                        disabled={isLoading}
+                        className="pr-10" // Add padding to make space for the icon
+                      />
+                      <Button
+                        type="button"
+                        variant="ghost"
+                        size="icon"
+                        className="absolute inset-y-0 right-0 h-full px-3 text-muted-foreground hover:text-foreground"
+                        onClick={togglePasswordVisibility}
+                        aria-label={showPassword ? "Hide password" : "Show password"}
+                        tabIndex={-1} // Keep it out of tab order
+                      >
+                        {showPassword ? <EyeOff className="h-5 w-5" /> : <Eye className="h-5 w-5" />}
+                      </Button>
+                    </div>
                   </FormControl>
                   <FormMessage />
                 </FormItem>
@@ -222,7 +252,7 @@ export default function AuthForm({ mode }: AuthFormProps) {
                               {...field} 
                               disabled={isLoading || (isDetectingCountryCode && !detectedCountryCode)} 
                               value={isDetectingCountryCode && !detectedCountryCode && !field.value ? "..." : field.value || detectedCountryCode}
-                              readOnly={!!detectedCountryCode && !countryCodeDetectionError}
+                              readOnly={!!detectedCountryCode && !countryCodeDetectionError} // Make it read-only if code detected successfully
                             />
                           </FormControl>
                         </FormItem>
@@ -240,8 +270,9 @@ export default function AuthForm({ mode }: AuthFormProps) {
                       )}
                     />
                   </div>
+                  {/* Consolidate phone number error messages */}
                   <FormMessage>
-                    { (form.formState.errors as any).countryCode?.message || (form.formState.errors as any).localPhoneNumber?.message}
+                    { (form.formState.errors as any).countryCode?.message || (form.formState.errors as any).localPhoneNumber?.message || (form.formState.errors as any).phoneNumber?.message}
                   </FormMessage>
                 </FormItem>
 
