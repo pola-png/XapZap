@@ -30,8 +30,8 @@ const signUpSchema = z.object({
   email: z.string().email({ message: "Invalid email address." }),
   password: z.string().min(6, { message: "Password must be at least 6 characters." }),
   confirmPassword: z.string().min(6, { message: "Password must be at least 6 characters." }),
-  countryCode: z.string().min(1, { message: "Country code detection failed or is missing." }),
-  localPhoneNumber: z.string().min(7, { message: "Phone number must be at least 7 digits." }),
+  countryCode: z.string().min(1, { message: "Country code detection failed or is missing." }).max(4, {message: "Country code is too long."}),
+  localPhoneNumber: z.string().min(7, { message: "Phone number must be at least 7 digits." }).max(15, {message: "Phone number is too long."}),
 }).refine((data) => data.password === data.confirmPassword, {
   message: "Passwords don't match.",
   path: ["confirmPassword"],
@@ -110,10 +110,11 @@ export default function AuthForm({ mode }: AuthFormProps) {
     if (isSignUp) {
       toast({
         title: "Registration Successful!",
-        description: "Your account has been (simulated) created. Please sign in.",
+        description: "Welcome! Your account has been (simulated) created and you're now signed in. A welcome email would normally be sent to your address.",
         variant: "default",
       });
-      router.push('/auth/sign-in');
+      console.log(`Simulating: Welcome and confirmation email would be sent to ${values.email}`);
+      router.push('/'); // Auto sign-in by redirecting to home/feed page
     } else {
       toast({
         title: "Sign In Successful!",
@@ -223,7 +224,7 @@ export default function AuthForm({ mode }: AuthFormProps) {
                     <FormItem>
                       <FormLabel>Phone Number</FormLabel>
                       <div className="flex items-stretch space-x-2">
-                        <div className="relative w-20">
+                        <div className="relative w-20"> {/* Adjusted width for country code */}
                           <Input
                             value={countryCodeToDisplay}
                             readOnly
