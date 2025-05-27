@@ -1,4 +1,6 @@
-// This layout is part of the reset and will be rebuilt.
+
+import BottomNavigation from '@/components/app/BottomNavigation';
+
 export default function AppLayout({
   children,
 }: {
@@ -6,10 +8,10 @@ export default function AppLayout({
 }) {
   return (
     <div className="flex min-h-screen flex-col">
-      <main className="flex-grow">
+      <main className="flex-grow pb-16"> {/* Add padding-bottom to avoid overlap with BottomNavigation */}
         {children}
       </main>
-      {/* BottomNavigation would be re-added here later */}
+      <BottomNavigation />
     </div>
   );
 }

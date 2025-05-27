@@ -1,7 +1,73 @@
-// This file will be repopulated with types as we rebuild the application.
 
-// Example basic type (can be removed if not immediately needed by other kept files)
-export interface PlaceholderUser {
+// Defines the core data structures for the application.
+
+export interface User {
   id: string;
-  name: string;
+  name?: string | null;
+  username?: string | null;
+  avatarUrl?: string | null;
+  bio?: string | null;
+  postsCount?: number;
+  followersCount?: number;
+  followingCount?: number;
+  isCurrentUser?: boolean; // To distinguish the logged-in user
+  isFollowing?: boolean; // For follow/unfollow buttons
 }
+
+export interface Post {
+  id: string;
+  author: User;
+  caption?: string | null;
+  imageUrl?: string | null;
+  videoUrl?: string | null; // Future use
+  likesCount: number;
+  commentsCount: number;
+  timestamp: string; // Or Date object, string for simplicity in mock data
+  isLiked?: boolean; // For like button state
+  dataAiHint?: string; // For placeholder images
+}
+
+export interface Comment {
+  id: string;
+  author: User;
+  text: string;
+  timestamp: string;
+}
+
+export interface Story {
+  id: string;
+  user: User;
+  imageUrl: string;
+  timestamp: string;
+  viewed?: boolean;
+}
+
+export interface Chat {
+  id: string;
+  partner: User;
+  lastMessage: string;
+  lastMessageTimestamp: string;
+  unreadCount?: number;
+}
+
+export interface Message {
+  id:string;
+  chatId: string;
+  sender: User; // or 'currentUser' | 'partner'
+  text: string;
+  timestamp: string;
+  isRead?: boolean;
+}
+
+// For mock data, user on AuthForm
+export const mockCurrentUser: User = {
+  id: 'user-current',
+  name: 'Test User',
+  username: 'testuser',
+  avatarUrl: 'https://placehold.co/100x100.png',
+  bio: 'This is a mock bio for the current user.',
+  postsCount: 10,
+  followersCount: 150,
+  followingCount: 75,
+  isCurrentUser: true,
+};
