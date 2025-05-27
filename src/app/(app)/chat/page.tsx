@@ -6,13 +6,14 @@ import UserAvatar from '@/components/app/UserAvatar';
 import Link from 'next/link';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { Input } from '@/components/ui/input';
-import { Search } from 'lucide-react';
+import { Search, MessageSquarePlus } from 'lucide-react';
 import { useState, useMemo, useEffect } from 'react';
+import { Button } from '@/components/ui/button';
 
-const mockUser1: User = { id: 'user1', name: 'Alice Wonderland', username: 'alicew', avatarUrl: 'https://placehold.co/100x100.png' };
-const mockUser2: User = { id: 'user2', name: 'Bob The Builder', username: 'bobuilds', avatarUrl: 'https://placehold.co/100x100.png' };
-const mockUser3: User = { id: 'user3', name: 'Charlie Chaplin', username: 'charliec', avatarUrl: 'https://placehold.co/100x100.png' };
-const mockUser4: User = { id: 'user4', name: 'Diana Prince', username: 'dianap', avatarUrl: 'https://placehold.co/100x100.png' };
+const mockUser1: User = { id: 'user1', name: 'Alice Wonderland', username: 'alicew', avatarUrl: 'https://placehold.co/100x100.png', dataAiHint: 'woman smiling' };
+const mockUser2: User = { id: 'user2', name: 'Bob The Builder', username: 'bobuilds', avatarUrl: 'https://placehold.co/100x100.png', dataAiHint: 'man construction' };
+const mockUser3: User = { id: 'user3', name: 'Charlie Chaplin', username: 'charliec', avatarUrl: 'https://placehold.co/100x100.png', dataAiHint: 'vintage man' };
+const mockUser4: User = { id: 'user4', name: 'Diana Prince', username: 'dianap', avatarUrl: 'https://placehold.co/100x100.png', dataAiHint: 'woman hero' };
 
 const mockChats: Chat[] = [
   {
@@ -46,6 +47,8 @@ const mockChats: Chat[] = [
 export default function ChatListPage() {
   const [searchTerm, setSearchTerm] = useState('');
   const [clientChats, setClientChats] = useState<Chat[]>([]);
+  const [formattedTimestamps, setFormattedTimestamps] = useState<Record<string, string>>({});
+
 
   useEffect(() => {
     // Simulate client-side fetching or initialization
@@ -60,30 +63,39 @@ export default function ChatListPage() {
     );
   }, [searchTerm, clientChats]);
 
-  // To avoid hydration mismatch for timestamps
-  const getFormattedTimestamp = (isoTimestamp: string) => {
-    const date = new Date(isoTimestamp);
-    const now = new Date();
-    const diffSeconds = Math.round((now.getTime() - date.getTime()) / 1000);
+  useEffect(() => {
+    const newTimestamps: Record<string, string> = {};
+    clientChats.forEach(chat => {
+      const date = new Date(chat.lastMessageTimestamp);
+      const now = new Date();
+      const diffSeconds = Math.round((now.getTime() - date.getTime()) / 1000);
 
-    if (diffSeconds < 60) return `${diffSeconds}s`;
-    if (diffSeconds < 3600) return `${Math.floor(diffSeconds / 60)}m`;
-    if (diffSeconds < 86400) return `${Math.floor(diffSeconds / 3600)}h`;
-    if (diffSeconds < 86400 * 7) return `${Math.floor(diffSeconds / 86400)}d`;
-    return date.toLocaleDateString(undefined, { month: 'short', day: 'numeric' });
-  };
+      if (diffSeconds < 60) newTimestamps[chat.id] = `${diffSeconds}s`;
+      else if (diffSeconds < 3600) newTimestamps[chat.id] = `${Math.floor(diffSeconds / 60)}m`;
+      else if (diffSeconds < 86400) newTimestamps[chat.id] = `${Math.floor(diffSeconds / 3600)}h`;
+      else if (diffSeconds < 86400 * 7) newTimestamps[chat.id] = `${Math.floor(diffSeconds / 86400)}d`;
+      else newTimestamps[chat.id] = date.toLocaleDateString(undefined, { month: 'short', day: 'numeric' });
+    });
+    setFormattedTimestamps(newTimestamps);
+  }, [clientChats]);
 
 
   return (
     <div className="flex flex-col h-screen">
       <header className="p-4 border-b sticky top-0 bg-background/95 backdrop-blur-sm z-10">
-        <h1 className="text-xl font-semibold">Chats</h1>
+        <div className="flex items-center justify-between">
+          <h1 className="text-xl font-semibold">Chats</h1>
+          <Button variant="ghost" size="icon" className="h-9 w-9">
+            <MessageSquarePlus className="h-5 w-5" />
+            <span className="sr-only">New Chat</span>
+          </Button>
+        </div>
         <div className="relative mt-2">
           <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
           <Input
             type="search"
             placeholder="Search chats..."
-            className="pl-10"
+            className="pl-10 h-10"
             value={searchTerm}
             onChange={(e) => setSearchTerm(e.target.value)}
           />
@@ -95,19 +107,19 @@ export default function ChatListPage() {
           {filteredChats.length > 0 ? filteredChats.map((chat) => (
             <Link key={chat.id} href={`/chat/${chat.id}`} legacyBehavior>
               <a className="flex items-center space-x-3 p-4 hover:bg-accent transition-colors">
-                <UserAvatar user={chat.partner} size="md" />
+                <UserAvatar user={chat.partner} size="lg" /> {/* Made avatar slightly larger */}
                 <div className="flex-1 min-w-0">
                   <div className="flex justify-between items-center">
-                    <h3 className="font-medium truncate">{chat.partner.name || chat.partner.username}</h3>
+                    <h3 className="font-medium truncate text-base">{chat.partner.name || chat.partner.username}</h3>
                     <span className="text-xs text-muted-foreground whitespace-nowrap">
-                      {getFormattedTimestamp(chat.lastMessageTimestamp)}
+                      {formattedTimestamps[chat.id] || '...'}
                     </span>
                   </div>
                   <div className="flex justify-between items-center mt-1">
                     <p className="text-sm text-muted-foreground truncate">{chat.lastMessage}</p>
                     {chat.unreadCount && chat.unreadCount > 0 && (
                       <span className="ml-2 flex h-5 w-5 items-center justify-center rounded-full bg-primary text-xs font-medium text-primary-foreground">
-                        {chat.unreadCount}
+                        {chat.unreadCount > 9 ? '9+' : chat.unreadCount}
                       </span>
                     )}
                   </div>
@@ -115,10 +127,19 @@ export default function ChatListPage() {
               </a>
             </Link>
           )) : (
-             <div className="text-center py-10 px-4">
-                <p className="text-muted-foreground">
-                    {searchTerm ? "No chats match your search." : "You have no active chats."}
+             <div className="text-center py-10 px-4 flex flex-col items-center justify-center h-[calc(100vh-200px)]">
+                <Search className="h-12 w-12 text-muted-foreground/50 mb-4" />
+                <h3 className="text-lg font-medium">
+                    {searchTerm ? "No chats found" : "No chats yet"}
+                </h3>
+                <p className="text-sm text-muted-foreground mt-1">
+                    {searchTerm ? "Try a different search term." : "Start a new conversation to see it here."}
                 </p>
+                {!searchTerm && (
+                    <Button className="mt-6">
+                        <MessageSquarePlus className="mr-2 h-4 w-4" /> New Chat
+                    </Button>
+                )}
              </div>
           )}
         </div>

@@ -84,18 +84,26 @@ export default function HomePage() {
 
   if (isLoading) {
     return (
-      <div className="container mx-auto max-w-xl px-0 md:px-4 py-4">
-        <div className="flex items-center justify-between p-4 sticky top-0 bg-background/90 backdrop-blur-sm z-10 border-b mb-1">
-          <h1 className="text-2xl font-bold text-primary">XapZap</h1>
-          <div className="flex items-center space-x-2">
-            <Button variant="ghost" size="icon" asChild><Link href="/search"><Search className="h-5 w-5" /></Link></Button>
-            <Button variant="ghost" size="icon" asChild><Link href="/notifications"><Bell className="h-5 w-5" /></Link></Button>
+      <div className="container mx-auto max-w-xl px-0">
+        <header className="flex items-center justify-between p-4 sticky top-0 bg-background/95 backdrop-blur-sm z-10 border-b mb-1">
+          <h1 className="text-3xl font-bold text-primary">XapZap</h1>
+          <div className="flex items-center space-x-1">
+             <Button variant="ghost" size="icon" className="h-9 w-9" asChild>
+              <Link href="/search" aria-label="Search">
+                <Search className="h-5 w-5" />
+              </Link>
+            </Button>
+            <Button variant="ghost" size="icon" className="h-9 w-9" asChild>
+              <Link href="/notifications" aria-label="Notifications">
+                <Bell className="h-5 w-5" />
+              </Link>
+            </Button>
           </div>
-        </div>
+        </header>
         {/* Skeleton Loader for Posts */}
-        <div className="space-y-4 p-4 md:p-0">
+        <div className="space-y-0"> {/* Adjusted from space-y-4, PostCard manages its own top/bottom structure, or divide-y handles it */}
           {[1, 2, 3].map(i => (
-            <div key={i} className="bg-card p-4 rounded-lg shadow animate-pulse">
+            <div key={i} className="bg-card p-4 animate-pulse border-b"> {/* Added border-b for skeleton separation */}
               <div className="flex items-center space-x-3 mb-3">
                 <div className="h-10 w-10 rounded-full bg-muted"></div>
                 <div className="flex-1 space-y-2">
@@ -114,7 +122,7 @@ export default function HomePage() {
   }
 
   return (
-    <div className="container mx-auto max-w-xl px-0 md:px-0"> {/* Removed md:px-4 for full width on md */}
+    <div className="container mx-auto max-w-xl px-0"> 
       <header className="flex items-center justify-between p-4 sticky top-0 bg-background/95 backdrop-blur-sm z-10 border-b mb-1">
         <h1 className="text-3xl font-bold text-primary">XapZap</h1>
         <div className="flex items-center space-x-1">
@@ -136,15 +144,20 @@ export default function HomePage() {
         <p className="text-sm text-muted-foreground">Stories (coming soon)</p>
       </div> */}
       
-      <div className="divide-y divide-border"> {/* No padding on this div for PostCards to be edge-to-edge */}
-        {posts.map((post) => (
-          <PostCard key={post.id} post={post} />
-        ))}
-      </div>
-       {posts.length === 0 && !isLoading && (
-        <div className="text-center py-10">
-          <p className="text-muted-foreground">No posts yet. Start by uploading something!</p>
-          <Button asChild className="mt-4">
+      {posts.length > 0 ? (
+        <div className="divide-y divide-border"> 
+          {posts.map((post) => (
+            <PostCard key={post.id} post={post} />
+          ))}
+        </div>
+      ) : (
+        <div className="text-center py-20 px-4">
+          <Bell className="mx-auto h-12 w-12 text-muted-foreground" />
+          <h3 className="mt-2 text-lg font-medium">No posts yet</h3>
+          <p className="mt-1 text-sm text-muted-foreground">
+            Start by creating a new post or follow people to see their updates here.
+          </p>
+          <Button asChild className="mt-6">
             <Link href="/upload">Create Post</Link>
           </Button>
         </div>

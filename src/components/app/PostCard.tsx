@@ -10,6 +10,8 @@ import { Card, CardContent, CardFooter, CardHeader } from '@/components/ui/card'
 import { Separator } from '@/components/ui/separator';
 import { Heart, MessageCircle, Send, Bookmark, MoreHorizontal } from 'lucide-react';
 import { useState, useEffect } from 'react';
+import { cn } from '@/lib/utils';
+
 
 interface PostCardProps {
   post: Post;
@@ -19,12 +21,9 @@ export default function PostCard({ post }: PostCardProps) {
   const [isLiked, setIsLiked] = useState(post.isLiked || false);
   const [likesCount, setLikesCount] = useState(post.likesCount);
   
-  // To avoid hydration mismatch for timestamp if it were dynamic
   const [formattedTimestamp, setFormattedTimestamp] = useState('');
 
   useEffect(() => {
-    // Simulate relative time formatting (client-side only)
-    // In a real app, use a library like date-fns formatDistanceToNow
     const postDate = new Date(post.timestamp);
     const now = new Date();
     const diffSeconds = Math.round((now.getTime() - postDate.getTime()) / 1000);
@@ -36,7 +35,7 @@ export default function PostCard({ post }: PostCardProps) {
     } else if (diffSeconds < 86400) {
       setFormattedTimestamp(`${Math.floor(diffSeconds / 3600)}h ago`);
     } else {
-      setFormattedTimestamp(postDate.toLocaleDateString());
+      setFormattedTimestamp(postDate.toLocaleDateString(undefined, { year: 'numeric', month: 'short', day: 'numeric' }));
     }
   }, [post.timestamp]);
 
@@ -44,12 +43,12 @@ export default function PostCard({ post }: PostCardProps) {
   const handleLike = () => {
     setIsLiked(!isLiked);
     setLikesCount(isLiked ? likesCount - 1 : likesCount + 1);
-    // Here you would typically call an API to update the like status
+    // API call to update like status
   };
 
   return (
-    <Card className="mb-4 overflow-hidden shadow-md rounded-lg">
-      <CardHeader className="flex flex-row items-center space-x-3 p-4">
+    <Card className="overflow-hidden shadow-none rounded-none border-x-0 border-t-0"> {/* Removed mb-4, rounded-lg and shadow-md, adjusted borders for divide-y */}
+      <CardHeader className="flex flex-row items-center space-x-3 p-3 sm:p-4">
         <Link href={`/profile/${post.author.username || post.author.id}`}>
           <UserAvatar user={post.author} size="md" />
         </Link>
@@ -66,53 +65,61 @@ export default function PostCard({ post }: PostCardProps) {
       </CardHeader>
 
       {post.imageUrl && (
-        <div className="relative aspect-square w-full bg-muted">
+        <div className="relative aspect-[4/3] sm:aspect-square w-full bg-muted"> {/* Common aspect ratios */}
           <Image
             src={post.imageUrl}
             alt={post.caption || 'Post image'}
             layout="fill"
             objectFit="cover"
             data-ai-hint={post.dataAiHint}
+            className="sm:rounded-none" // Ensure no rounding if card is edge-to-edge
           />
         </div>
       )}
 
-      <CardContent className="p-4">
-        {post.caption && <p className="text-sm mb-2">{post.caption}</p>}
-        <div className="flex items-center space-x-4 text-muted-foreground">
-          <Button variant="ghost" size="sm" onClick={handleLike} className="p-1 h-auto">
-            <Heart className={cn('mr-1 h-5 w-5', isLiked ? 'fill-red-500 text-red-500' : '')} />
-            <span className="text-xs">{likesCount}</span>
+      <CardContent className="p-3 sm:p-4">
+        <div className="flex items-center space-x-3 text-muted-foreground mb-2">
+          <Button variant="ghost" size="icon" onClick={handleLike} className="p-1 h-auto -ml-2">
+            <Heart className={cn('h-6 w-6', isLiked ? 'fill-red-500 text-red-500' : '')} />
+            <span className="sr-only">Like</span>
           </Button>
-          <Button variant="ghost" size="sm" className="p-1 h-auto">
-            <MessageCircle className="mr-1 h-5 w-5" />
-            <span className="text-xs">{post.commentsCount}</span>
+          <Button variant="ghost" size="icon" className="p-1 h-auto">
+            <MessageCircle className="h-6 w-6" />
+            <span className="sr-only">Comment</span>
           </Button>
-          <Button variant="ghost" size="sm" className="p-1 h-auto">
-            <Send className="mr-1 h-5 w-5" />
+          <Button variant="ghost" size="icon" className="p-1 h-auto">
+            <Send className="h-6 w-6" />
+            <span className="sr-only">Share</span>
           </Button>
           <div className="flex-grow" />
-          <Button variant="ghost" size="sm" className="p-1 h-auto">
-            <Bookmark className="h-5 w-5" />
+          <Button variant="ghost" size="icon" className="p-1 h-auto -mr-2">
+            <Bookmark className="h-6 w-6" />
+            <span className="sr-only">Save</span>
           </Button>
         </div>
+        
+        {likesCount > 0 && (
+           <p className="text-sm font-semibold mb-1">{likesCount.toLocaleString()} like{likesCount !== 1 ? 's' : ''}</p>
+        )}
+        {post.caption && <p className="text-sm">{post.caption}</p>}
+        {post.commentsCount > 0 && (
+            <Link href={`/post/${post.id}/comments`} legacyBehavior>
+                <a className="text-sm text-muted-foreground mt-1 block hover:underline">
+                    View all {post.commentsCount} comment{post.commentsCount !== 1 ? 's' : ''}
+                </a>
+            </Link>
+        )}
       </CardContent>
       
-      {/* Optional: Comment input section (simplified) */}
-      <Separator />
-      <CardFooter className="p-2">
+      <CardFooter className="p-3 sm:p-4 pt-0 border-t border-transparent group-last:border-b-0"> {/* Simpler comment input for now */}
          <UserAvatar user={post.author} size="sm" className="mr-2" /> {/* Placeholder for current user avatar */}
         <input
           type="text"
           placeholder="Add a comment..."
-          className="flex-grow bg-transparent text-sm outline-none placeholder-muted-foreground"
+          className="flex-grow bg-transparent text-sm outline-none placeholder-muted-foreground border-none focus:ring-0"
         />
-        <Button variant="ghost" size="sm" className="text-primary">Post</Button>
+        <Button variant="ghost" size="sm" className="text-primary font-semibold">Post</Button>
       </CardFooter>
     </Card>
   );
-}
-
-function cn(...inputs: Array<string | undefined | null | false>): string {
-  return inputs.filter(Boolean).join(' ');
 }

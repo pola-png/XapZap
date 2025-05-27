@@ -6,6 +6,7 @@ export interface User {
   name?: string | null;
   username?: string | null;
   avatarUrl?: string | null;
+  dataAiHint?: string; // For placeholder images on avatars
   bio?: string | null;
   postsCount?: number;
   followersCount?: number;
@@ -34,10 +35,11 @@ export interface Comment {
   timestamp: string;
 }
 
-export interface Story {
+export interface Story { // Can be used for Status as well
   id: string;
   user: User;
   imageUrl: string;
+  dataAiHint?: string;
   timestamp: string;
   viewed?: boolean;
 }
@@ -59,12 +61,13 @@ export interface Message {
   isRead?: boolean;
 }
 
-// For mock data, user on AuthForm
+// For mock data, user on AuthForm and Upload page
 export const mockCurrentUser: User = {
   id: 'user-current',
-  name: 'Test User',
-  username: 'testuser',
+  name: 'Alex Johnson',
+  username: 'alexj_codes',
   avatarUrl: 'https://placehold.co/100x100.png',
+  dataAiHint: 'profile current user',
   bio: 'This is a mock bio for the current user.',
   postsCount: 10,
   followersCount: 150,

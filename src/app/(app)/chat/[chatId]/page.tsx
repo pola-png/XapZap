@@ -6,7 +6,7 @@ import UserAvatar from '@/components/app/UserAvatar';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { ScrollArea } from '@/components/ui/scroll-area';
-import { ArrowLeft, Send, Paperclip, Smile } from 'lucide-react';
+import { ArrowLeft, Send, Paperclip, Smile, Loader2 } from 'lucide-react';
 import Link from 'next/link';
 import { useParams } from 'next/navigation';
 import { useState, useEffect, useRef } from 'react';
@@ -18,11 +18,12 @@ const mockCurrentUser: User = {
   id: 'user-current',
   name: 'You',
   avatarUrl: 'https://placehold.co/100x100.png',
+  dataAiHint: 'profile avatar',
   username: 'currentuser',
 };
 
-const mockPartner1: User = { id: 'user1', name: 'Alice Wonderland', avatarUrl: 'https://placehold.co/100x100.png', username: 'alicew' };
-const mockPartner2: User = { id: 'user2', name: 'Bob The Builder', avatarUrl: 'https://placehold.co/100x100.png', username: 'bobuilds'};
+const mockPartner1: User = { id: 'user1', name: 'Alice Wonderland', avatarUrl: 'https://placehold.co/100x100.png', dataAiHint: 'woman smiling', username: 'alicew' };
+const mockPartner2: User = { id: 'user2', name: 'Bob The Builder', avatarUrl: 'https://placehold.co/100x100.png', dataAiHint: 'man construction', username: 'bobuilds'};
 
 const mockDbMessages: Record<string, Message[]> = {
   chat1: [
@@ -41,8 +42,8 @@ const mockDbMessages: Record<string, Message[]> = {
 const mockPartners: Record<string, User> = {
   chat1: mockPartner1,
   chat2: mockPartner2,
-  chat3: { id: 'user3', name: 'Charlie Chaplin', avatarUrl: 'https://placehold.co/100x100.png', username: 'charliec'},
-  chat4: { id: 'user4', name: 'Diana Prince', avatarUrl: 'https://placehold.co/100x100.png', username: 'dianap'},
+  chat3: { id: 'user3', name: 'Charlie Chaplin', avatarUrl: 'https://placehold.co/100x100.png', dataAiHint: 'vintage man', username: 'charliec'},
+  chat4: { id: 'user4', name: 'Diana Prince', avatarUrl: 'https://placehold.co/100x100.png', dataAiHint: 'woman hero', username: 'dianap'},
 }
 
 
@@ -53,13 +54,22 @@ export default function ChatDetailPage() {
   const [messages, setMessages] = useState<Message[]>([]);
   const [chatPartner, setChatPartner] = useState<User | null>(null);
   const [newMessage, setNewMessage] = useState('');
+  const [isLoading, setIsLoading] = useState(true);
   const scrollAreaRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
+    setIsLoading(true);
     // Simulate fetching chat details and messages
     if (chatId) {
-      setMessages(mockDbMessages[chatId] || []);
-      setChatPartner(mockPartners[chatId] || null);
+      // Simulate API delay
+      const timer = setTimeout(() => {
+        setMessages(mockDbMessages[chatId] || []);
+        setChatPartner(mockPartners[chatId] || null);
+        setIsLoading(false);
+      }, 500);
+      return () => clearTimeout(timer);
+    } else {
+      setIsLoading(false);
     }
   }, [chatId]);
 
@@ -85,6 +95,7 @@ export default function ChatDetailPage() {
       timestamp: new Date().toISOString(),
     };
     setMessages(prevMessages => [...prevMessages, messageToSend]);
+    // mockDbMessages[chatId] = [...(mockDbMessages[chatId] || []), messageToSend]; // Update mock DB for persistence in session
     setNewMessage('');
   };
   
@@ -92,11 +103,22 @@ export default function ChatDetailPage() {
     return new Date(isoTimestamp).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
   };
 
+  if (isLoading) {
+    return (
+      <div className="flex flex-col h-screen items-center justify-center bg-background">
+        <Loader2 className="h-8 w-8 animate-spin text-primary" />
+        <p className="mt-2 text-muted-foreground">Loading chat...</p>
+         <Button variant="link" asChild className="mt-4">
+          <Link href="/chat">Back to chats</Link>
+        </Button>
+      </div>
+    );
+  }
 
   if (!chatPartner) {
-    return (
-      <div className="flex flex-col h-screen items-center justify-center">
-        <Loader /> <p className="mt-2 text-muted-foreground">Loading chat...</p>
+     return (
+      <div className="flex flex-col h-screen items-center justify-center bg-background">
+        <p className="text-muted-foreground">Chat not found.</p>
          <Button variant="link" asChild className="mt-4">
           <Link href="/chat">Back to chats</Link>
         </Button>
@@ -108,7 +130,7 @@ export default function ChatDetailPage() {
     <div className="flex flex-col h-screen bg-background">
       <header className="flex items-center space-x-3 p-3 border-b sticky top-0 bg-background/95 backdrop-blur-sm z-10">
         <Button variant="ghost" size="icon" className="h-9 w-9" asChild>
-          <Link href="/chat">
+          <Link href="/chat" aria-label="Back to chats">
             <ArrowLeft className="h-5 w-5" />
           </Link>
         </Button>
@@ -124,16 +146,16 @@ export default function ChatDetailPage() {
           <div
             key={msg.id}
             className={cn(
-              "flex w-full max-w-[75%] flex-col gap-1",
+              "flex w-full max-w-[75%] flex-col gap-1 my-2", // Added my-2 for vertical spacing between messages
               msg.sender.id === mockCurrentUser.id ? "ml-auto items-end" : "items-start"
             )}
           >
             <div
               className={cn(
-                "rounded-lg p-3 text-sm shadow",
+                "rounded-xl p-3 text-sm shadow", // Changed to rounded-xl
                 msg.sender.id === mockCurrentUser.id
-                  ? "bg-primary text-primary-foreground rounded-br-none"
-                  : "bg-card text-card-foreground rounded-bl-none border"
+                  ? "bg-primary text-primary-foreground rounded-br-sm" // Changed to rounded-br-sm
+                  : "bg-card text-card-foreground rounded-bl-sm border" // Changed to rounded-bl-sm
               )}
             >
               <p>{msg.text}</p>
@@ -147,32 +169,28 @@ export default function ChatDetailPage() {
 
       <footer className="p-3 border-t bg-background sticky bottom-0">
         <form onSubmit={handleSendMessage} className="flex items-center space-x-2">
-          <Button variant="ghost" size="icon" type="button" className="h-9 w-9 flex-shrink-0">
+          <Button variant="ghost" size="icon" type="button" className="h-9 w-9 flex-shrink-0 text-muted-foreground hover:text-primary">
             <Smile className="h-5 w-5" />
+            <span className="sr-only">Emoji</span>
           </Button>
           <Input
             type="text"
             placeholder="Type a message..."
             value={newMessage}
             onChange={(e) => setNewMessage(e.target.value)}
-            className="flex-grow h-10"
+            className="flex-grow h-10 rounded-full px-4" // Rounded input
             autoComplete="off"
           />
-          <Button variant="ghost" size="icon" type="button" className="h-9 w-9 flex-shrink-0">
+          <Button variant="ghost" size="icon" type="button" className="h-9 w-9 flex-shrink-0 text-muted-foreground hover:text-primary">
             <Paperclip className="h-5 w-5" />
+             <span className="sr-only">Attach file</span>
           </Button>
-          <Button type="submit" size="icon" className="h-9 w-9 bg-primary hover:bg-primary/90 flex-shrink-0">
+          <Button type="submit" size="icon" className="h-9 w-9 bg-primary hover:bg-primary/90 flex-shrink-0 rounded-full">
             <Send className="h-5 w-5 text-primary-foreground" />
+            <span className="sr-only">Send message</span>
           </Button>
         </form>
       </footer>
     </div>
   );
 }
-
-
-const Loader = () => (
-  <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="animate-spin h-8 w-8 text-primary">
-    <path d="M21 12a9 9 0 1 1-6.219-8.56"/>
-  </svg>
-);
