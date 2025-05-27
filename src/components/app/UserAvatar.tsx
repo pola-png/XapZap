@@ -1,14 +1,14 @@
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
-import type { User } from '@/lib/types'; // Assuming a User type definition
 
+// Minimal UserAvatar that can be used by ShadCN components if needed during reset
 interface UserAvatarProps {
-  user?: Pick<User, 'name' | 'avatarUrl'>;
+  user?: { name?: string | null; avatarUrl?: string | null };
   className?: string;
   size?: 'sm' | 'md' | 'lg';
 }
 
 export default function UserAvatar({ user, className, size = 'md' }: UserAvatarProps) {
-  const getInitials = (name?: string) => {
+  const getInitials = (name?: string | null) => {
     if (!name) return "??";
     const names = name.split(' ');
     if (names.length > 1) {
@@ -25,7 +25,7 @@ export default function UserAvatar({ user, className, size = 'md' }: UserAvatarP
 
   return (
     <Avatar className={`${avatarSizeClasses[size]} ${className}`}>
-      <AvatarImage src={user?.avatarUrl} alt={user?.name || 'User Avatar'} />
+      <AvatarImage src={user?.avatarUrl ?? undefined} alt={user?.name ?? 'User Avatar'} />
       <AvatarFallback>{getInitials(user?.name)}</AvatarFallback>
     </Avatar>
   );

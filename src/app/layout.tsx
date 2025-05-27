@@ -1,7 +1,7 @@
 import type { Metadata } from 'next';
 import { Geist } from 'next/font/google';
 import './globals.css';
-// import { Toaster } from '@/components/ui/toaster'; // Toaster remains commented out as per state before "Check issue..."
+import { Toaster } from '@/components/ui/toaster';
 
 const geistSans = Geist({
   variable: '--font-geist-sans',
@@ -9,8 +9,8 @@ const geistSans = Geist({
 });
 
 export const metadata: Metadata = {
-  title: 'XapZap',
-  description: 'Connect and share with XapZap',
+  title: 'XapZap (Reset)',
+  description: 'Welcome to XapZap',
 };
 
 export default function RootLayout({
@@ -20,9 +20,9 @@ export default function RootLayout({
 }>) {
   return (
     <html lang="en" suppressHydrationWarning>
-      <body className={`${geistSans.variable} font-sans`}> {/* antialiased was removed during prior diagnosis */}
+      <body className={`${geistSans.variable} font-sans`}>
         {children}
-        {/* <Toaster /> */} {/* Toaster remains commented out */}
+        <Toaster />
       </body>
     </html>
   );
