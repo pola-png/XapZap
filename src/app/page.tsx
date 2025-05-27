@@ -3,7 +3,7 @@
 
 import { useEffect } from 'react';
 import { useRouter } from 'next/navigation';
-import Link from "next/link"; // Keep Link in case redirect fails, but hide the button initially.
+import Link from "next/link";
 
 export default function RootPage() {
   const router = useRouter();
@@ -11,7 +11,7 @@ export default function RootPage() {
   useEffect(() => {
     const timer = setTimeout(() => {
       router.push('/auth/sign-in');
-    }, 1000); // Redirect after 1 second
+    }, 100); // Redirect after 0.1 seconds
 
     return () => clearTimeout(timer); // Cleanup the timer if the component unmounts
   }, [router]);
@@ -25,7 +25,7 @@ export default function RootPage() {
         </p>
         {/* Fallback link, visually hidden or very subtle if redirect is primary */}
         <Link href="/auth/sign-in" legacyBehavior>
-          <a className="text-xs text-muted-foreground opacity-50 hover:opacity-100 transition-opacity mt-8">
+          <a className="text-xs text-muted-foreground opacity-50 hover:opacity-100 transition-opacity mt-8 sr-only">
             If you are not redirected, click here to sign in.
           </a>
         </Link>
