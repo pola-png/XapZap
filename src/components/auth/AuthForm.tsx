@@ -18,6 +18,8 @@ import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle }
 import Link from "next/link";
 import { useState, useEffect } from "react";
 import { Eye, EyeOff, LogIn, UserPlus } from "lucide-react";
+import { useToast } from "@/hooks/use-toast";
+import { useRouter } from "next/navigation";
 
 const signInSchema = z.object({
   email: z.string().email({ message: "Invalid email address." }),
@@ -43,6 +45,9 @@ export default function AuthForm({ mode }: AuthFormProps) {
   const isSignUp = mode === "signup";
   const schema = isSignUp ? signUpSchema : signInSchema;
   type FormData = z.infer<typeof schema>;
+
+  const { toast } = useToast();
+  const router = useRouter();
 
   const form = useForm<FormData>({
     resolver: zodResolver(schema),
@@ -85,8 +90,7 @@ export default function AuthForm({ mode }: AuthFormProps) {
         .catch(error => {
           console.error("Failed to detect country code:", error);
           setCountryCodeError("Could not auto-detect country code. Please ensure it's entered if not detected.");
-          setDetectedCountryCode(""); // Clear detected code on error
-          // Do not set countryCode to "N/A" here, let validation handle empty string.
+          setDetectedCountryCode(""); 
           form.setValue("countryCode", "", { shouldValidate: true });
         })
         .finally(() => {
@@ -102,9 +106,22 @@ export default function AuthForm({ mode }: AuthFormProps) {
     // Simulate API call
     await new Promise(resolve => setTimeout(resolve, 1500));
     setIsSubmitting(false);
-    // Handle actual sign-in/sign-up logic here
-    // e.g., Firebase auth, redirect, show toast
-    // For sign-up, the full phone number would be: values.countryCode + values.localPhoneNumber
+    
+    if (isSignUp) {
+      toast({
+        title: "Registration Successful!",
+        description: "Your account has been (simulated) created. Please sign in.",
+        variant: "default",
+      });
+      router.push('/auth/sign-in');
+    } else {
+      toast({
+        title: "Sign In Successful!",
+        description: "You have been (simulated) signed in.",
+        variant: "default",
+      });
+      router.push('/'); // Redirect to home/feed page
+    }
   }
 
   const countryCodeToDisplay = isDetectingCountryCode ? "..." : (form.getValues("countryCode") || (countryCodeError ? "N/A" : ""));
@@ -187,7 +204,6 @@ export default function AuthForm({ mode }: AuthFormProps) {
                   )}
                 />
                 
-                {/* Hidden field for countryCode, its value is set programmatically */}
                 <FormField
                     control={form.control}
                     name="countryCode"
@@ -196,19 +212,18 @@ export default function AuthForm({ mode }: AuthFormProps) {
                         <FormControl>
                             <Input {...field} />
                         </FormControl>
-                         {/* Zod error for countryCode will appear here if not hidden, or can be shown explicitly below */}
                         </FormItem>
                     )}
                 />
 
                 <FormField
                   control={form.control}
-                  name="localPhoneNumber" // Validates localPhoneNumber
+                  name="localPhoneNumber" 
                   render={({ field: localPhoneField }) => (
                     <FormItem>
                       <FormLabel>Phone Number</FormLabel>
                       <div className="flex items-stretch space-x-2">
-                        <div className="relative w-20"> {/* Adjusted width from w-[100px] to w-20 (80px) */}
+                        <div className="relative w-20">
                           <Input
                             value={countryCodeToDisplay}
                             readOnly
@@ -223,9 +238,7 @@ export default function AuthForm({ mode }: AuthFormProps) {
                           <Input type="tel" placeholder="Your number" {...localPhoneField} />
                         </FormControl>
                       </div>
-                      {/* Shows errors for localPhoneNumber first */}
                       <FormMessage /> 
-                      {/* Then, if no localPhoneNumber error, show countryCode error or general detection error */}
                       {!form.formState.errors.localPhoneNumber && form.formState.errors.countryCode && (
                         <p className="text-sm font-medium text-destructive">{form.formState.errors.countryCode.message}</p>
                       )}
