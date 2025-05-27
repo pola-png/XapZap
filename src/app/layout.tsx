@@ -1,7 +1,7 @@
 import type { Metadata } from 'next';
-import { Geist } from 'next/font/google'; // Using Geist as primary as per globals.css update
+import { Geist } from 'next/font/google';
 import './globals.css';
-import { Toaster } from '@/components/ui/toaster';
+// import { Toaster } from '@/components/ui/toaster'; // Temporarily removed for diagnosis
 
 const geistSans = Geist({
   variable: '--font-geist-sans',
@@ -20,9 +20,9 @@ export default function RootLayout({
 }>) {
   return (
     <html lang="en" suppressHydrationWarning>
-      <body className={`${geistSans.variable} font-sans antialiased`}>
+      <body className={`${geistSans.variable} font-sans`}> {/* Removed antialiased for diagnosis */}
         {children}
-        <Toaster />
+        {/* <Toaster /> */} {/* Temporarily removed for diagnosis */}
       </body>
     </html>
   );
