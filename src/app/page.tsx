@@ -1,3 +1,4 @@
+
 import { Button } from "@/components/ui/button";
 import Link from "next/link";
 
@@ -15,7 +16,7 @@ export default function RootPage() {
         <div className="mt-8">
           <Link href="/auth/sign-in">
             <Button size="lg" className="shadow-lg hover:shadow-xl transition-shadow">
-              Proceed to Sign In (Placeholder)
+              Proceed to Sign In
             </Button>
           </Link>
         </div>
