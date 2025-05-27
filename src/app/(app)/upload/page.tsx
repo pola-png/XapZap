@@ -7,24 +7,23 @@ import { Button } from '@/components/ui/button';
 import { Textarea } from '@/components/ui/textarea';
 import { Label } from '@/components/ui/label';
 import { Input } from '@/components/ui/input';
-import { ImagePlus, X, Send, Loader2 } from 'lucide-react';
-import NextImage from 'next/image'; // Renamed to avoid conflict
-import type { Post, User } from '@/lib/types'; // Import User type
-import { mockCurrentUser } from '@/lib/types'; // Import mockCurrentUser
+import { ImagePlus, X, Send, Loader2, ArrowLeft } from 'lucide-react';
+import NextImage from 'next/image';
+import type { Post, User } from '@/lib/types';
+import { mockCurrentUser } from '@/lib/types';
+import Link from 'next/link';
 
 export default function UploadPage() {
   const [caption, setCaption] = useState('');
   const [selectedImages, setSelectedImages] = useState<string[]>([]); // Store Data URLs
-  const [imageFiles, setImageFiles] = useState<File[]>([]); // Store File objects for potential upload
+  const [imageFiles, setImageFiles] = useState<File[]>([]); // Store File objects
   const [isPosting, setIsPosting] = useState(false);
   const router = useRouter();
-
-  // Simulate fetching current user (replace with actual auth context later)
   const [currentUser, setCurrentUser] = useState<User | null>(null);
+
   useEffect(() => {
     setCurrentUser(mockCurrentUser);
   }, []);
-
 
   const handleImageChange = (event: ChangeEvent<HTMLInputElement>) => {
     if (event.target.files) {
@@ -37,18 +36,18 @@ export default function UploadPage() {
           const reader = new FileReader();
           reader.onloadend = () => {
             newImagePreviews.push(reader.result as string);
-            // Limit total selected images for preview if necessary, e.g., to 5
             if (selectedImages.length + newImagePreviews.length <= 5) {
                  setSelectedImages(prev => [...prev, reader.result as string]);
                  setImageFiles(prev => [...prev, file]);
             } else {
-                // Optionally show a message that max images reached
                 alert("You can select a maximum of 5 images.");
             }
           };
           reader.readAsDataURL(file);
         }
       });
+      // Clear the input value to allow selecting the same file again if removed
+      event.target.value = '';
     }
   };
 
@@ -69,41 +68,39 @@ export default function UploadPage() {
     }
 
     setIsPosting(true);
-
-    // Simulate API call / post creation
-    await new Promise(resolve => setTimeout(resolve, 1500));
+    await new Promise(resolve => setTimeout(resolve, 1000)); // Simulate API call
 
     const newPost: Post = {
-      id: `post-${Date.now()}`, // Temporary ID
+      id: `post-${Date.now()}`,
       author: currentUser,
       caption: caption || null,
-      // For simplicity, using the first selected image's Data URL directly.
-      // In a real app, you'd upload files and get back URLs.
       imageUrl: selectedImages.length > 0 ? selectedImages[0] : undefined, 
-      // If multiple images, you might store an array of URLs or handle differently
       likesCount: 0,
       commentsCount: 0,
       timestamp: new Date().toISOString(),
       isLiked: false,
-      dataAiHint: 'user uploaded content', // Generic hint
+      dataAiHint: 'user uploaded content',
     };
 
-    // Store in localStorage to be picked up by the home feed
     localStorage.setItem('newlyCreatedPost', JSON.stringify(newPost));
-
     setIsPosting(false);
-    router.push('/'); // Redirect to home feed
+    router.push('/'); 
   };
 
   return (
-    <div className="container mx-auto max-w-xl px-4 py-8">
-      <header className="mb-6">
-        <h1 className="text-2xl font-bold text-primary">Create New Post</h1>
+    <div className="container mx-auto max-w-xl px-0 sm:px-4 py-0 sm:py-8 h-screen flex flex-col">
+      <header className="flex items-center p-4 border-b sm:border-none sticky top-0 bg-background/95 backdrop-blur-sm z-10 sm:relative">
+        <Button variant="ghost" size="icon" className="mr-2 h-9 w-9" asChild>
+          <Link href="/" aria-label="Back to home">
+            <ArrowLeft className="h-5 w-5" />
+          </Link>
+        </Button>
+        <h1 className="text-xl font-semibold text-primary">Create New Post</h1>
       </header>
 
-      <form onSubmit={handleSubmit} className="space-y-6">
-        <div>
-          <Label htmlFor="caption" className="mb-2 block text-sm font-medium text-foreground">
+      <form onSubmit={handleSubmit} className="space-y-4 p-4 flex-grow flex flex-col">
+        <div className="flex-grow">
+          <Label htmlFor="caption" className="sr-only">
             What's on your mind?
           </Label>
           <Textarea
@@ -111,39 +108,21 @@ export default function UploadPage() {
             placeholder="Write your caption here..."
             value={caption}
             onChange={(e) => setCaption(e.target.value)}
-            className="min-h-[120px] rounded-md shadow-sm focus:ring-primary focus:border-primary"
-            disabled={isPosting}
-          />
-        </div>
-
-        <div>
-          <Label
-            htmlFor="image-upload"
-            className="flex items-center gap-2 cursor-pointer text-sm font-medium text-primary hover:text-primary/80 transition-colors p-3 border-2 border-dashed border-muted-foreground/50 rounded-md hover:border-primary/80 justify-center"
-          >
-            <ImagePlus className="h-6 w-6" />
-            <span>Add Photos/Videos</span>
-          </Label>
-          <Input
-            id="image-upload"
-            type="file"
-            accept="image/*"
-            multiple
-            onChange={handleImageChange}
-            className="sr-only" // Visually hidden, triggered by label
+            className="min-h-[150px] sm:min-h-[120px] rounded-md shadow-sm focus:ring-primary focus:border-primary border-none focus:ring-0 resize-none text-base"
             disabled={isPosting}
           />
         </div>
 
         {selectedImages.length > 0 && (
-          <div className="mt-2 grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3">
+          <div className="mt-2 grid grid-cols-3 sm:grid-cols-4 md:grid-cols-5 gap-2">
             {selectedImages.map((imgSrc, index) => (
-              <div key={index} className="relative group aspect-square rounded-md overflow-hidden shadow-md">
+              <div key={index} className="relative group aspect-square rounded-md overflow-hidden shadow-sm">
                 <NextImage
                   src={imgSrc}
                   alt={`Selected image ${index + 1}`}
-                  layout="fill"
-                  objectFit="cover"
+                  fill
+                  sizes="(max-width: 640px) 33vw, 20vw"
+                  style={{objectFit: "cover"}}
                 />
                 <Button
                   type="button"
@@ -152,32 +131,54 @@ export default function UploadPage() {
                   className="absolute top-1 right-1 h-6 w-6 opacity-70 group-hover:opacity-100 transition-opacity z-10"
                   onClick={() => removeImage(index)}
                   disabled={isPosting}
+                  aria-label="Remove image"
                 >
                   <X className="h-4 w-4" />
-                  <span className="sr-only">Remove image</span>
                 </Button>
               </div>
             ))}
           </div>
         )}
-
-        <Button
-          type="submit"
-          className="w-full flex items-center justify-center gap-2 rounded-md shadow-md text-base py-3"
-          disabled={isPosting || (!caption && selectedImages.length === 0)}
-        >
-          {isPosting ? (
-            <>
-              <Loader2 className="h-5 w-5 animate-spin" />
-              Posting...
-            </>
-          ) : (
-            <>
-              <Send className="h-5 w-5" />
-              Post
-            </>
-          )}
-        </Button>
+        
+        <div className="mt-auto sticky bottom-0 bg-background py-3 border-t">
+            <div className="flex items-center justify-between">
+                 <Label
+                    htmlFor="image-upload"
+                    className="flex items-center gap-2 cursor-pointer text-sm font-medium text-primary hover:text-primary/80 transition-colors p-2 rounded-md hover:bg-accent"
+                    tabIndex={0}
+                    onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') document.getElementById('image-upload')?.click(); }}
+                  >
+                    <ImagePlus className="h-6 w-6" />
+                    <span className="hidden sm:inline">Add Photos/Videos</span>
+                  </Label>
+                  <Input
+                    id="image-upload"
+                    type="file"
+                    accept="image/*"
+                    multiple
+                    onChange={handleImageChange}
+                    className="sr-only"
+                    disabled={isPosting}
+                  />
+                <Button
+                  type="submit"
+                  className="flex items-center justify-center gap-2 rounded-md shadow-md text-base py-2 px-6"
+                  disabled={isPosting || (!caption.trim() && selectedImages.length === 0)}
+                >
+                  {isPosting ? (
+                    <>
+                      <Loader2 className="h-5 w-5 animate-spin" />
+                      Posting...
+                    </>
+                  ) : (
+                    <>
+                      <Send className="h-5 w-5" />
+                      Post
+                    </>
+                  )}
+                </Button>
+            </div>
+        </div>
       </form>
     </div>
   );

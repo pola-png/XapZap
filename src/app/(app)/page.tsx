@@ -4,20 +4,20 @@
 import PostCard from '@/components/app/PostCard';
 import type { Post, User } from '@/lib/types';
 import { Button } from '@/components/ui/button';
-import { Search, Bell } from 'lucide-react';
+import { Search, Bell, Image as ImageIcon } from 'lucide-react'; // ImageIcon for no posts
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
+import { mockCurrentUser } from '@/lib/types'; // For authoring new posts
 
-const mockUser1: User = { id: 'user1', name: 'Alice Wonderland', username: 'alicew', avatarUrl: 'https://placehold.co/100x100.png' };
-const mockUser2: User = { id: 'user2', name: 'Bob The Builder', username: 'bobuilds', avatarUrl: 'https://placehold.co/100x100.png' };
-const mockCurrentUser: User = { id: 'user-current', name: 'You', username: 'currentuser', avatarUrl: 'https://placehold.co/100x100.png' };
+const mockUser1: User = { id: 'user1', name: 'Alice Wonderland', username: 'alicew', avatarUrl: 'https://placehold.co/100x100.png', dataAiHint: 'woman smiling' };
+const mockUser2: User = { id: 'user2', name: 'Bob The Builder', username: 'bobuilds', avatarUrl: 'https://placehold.co/100x100.png', dataAiHint: 'man construction' };
 
 
 const initialMockPosts: Post[] = [
   {
     id: 'post1',
     author: mockUser1,
-    caption: 'Beautiful sunset today! 🌅 #nature #sunset #beautiful',
+    caption: 'Beautiful sunset today! 🌅\nWhat a view!\n#nature #sunset #beautiful',
     imageUrl: 'https://placehold.co/600x600.png',
     dataAiHint: 'sunset landscape',
     likesCount: 120,
@@ -40,7 +40,7 @@ const initialMockPosts: Post[] = [
     id: 'post3',
     author: mockUser1,
     caption: 'Exploring the city streets. So much to see! 🏙️ #travel #citylife #adventure',
-    imageUrl: 'https://placehold.co/600x600.png',
+    imageUrl: 'https://placehold.co/600x400.png',
     dataAiHint: 'city street',
     likesCount: 95,
     commentsCount: 12,
@@ -50,36 +50,35 @@ const initialMockPosts: Post[] = [
 ];
 
 export default function HomePage() {
-  const [posts, setPosts] = useState<Post[]>(initialMockPosts);
+  const [posts, setPosts] = useState<Post[]>([]);
   const [isLoading, setIsLoading] = useState(true);
 
   useEffect(() => {
-    // Simulate fetching posts
+    setIsLoading(true);
     const fetchPosts = () => {
       const storedNewPost = localStorage.getItem('newlyCreatedPost');
+      let currentPosts = initialMockPosts;
       if (storedNewPost) {
         try {
           const newPost: Post = JSON.parse(storedNewPost);
-          // Add the new post to the top and ensure it has a mock author if not set
           const authorForNewPost = newPost.author || mockCurrentUser;
           
-          setPosts(prevPosts => [
+          currentPosts = [
             { ...newPost, author: authorForNewPost, id: newPost.id || `new-${Date.now()}` }, 
-            ...prevPosts
-          ]);
+            ...initialMockPosts // Add to initial mock posts, not just an empty array
+          ];
           localStorage.removeItem('newlyCreatedPost');
         } catch (error) {
           console.error("Error parsing new post from localStorage:", error);
-          // Fallback to initial posts if parsing fails
-          setPosts(initialMockPosts);
         }
-      } else {
-        setPosts(initialMockPosts);
       }
+      setPosts(currentPosts);
       setIsLoading(false);
     };
 
-    fetchPosts();
+    // Simulate API delay
+    const timer = setTimeout(fetchPosts, 300);
+    return () => clearTimeout(timer);
   }, []);
 
   if (isLoading) {
@@ -100,10 +99,9 @@ export default function HomePage() {
             </Button>
           </div>
         </header>
-        {/* Skeleton Loader for Posts */}
-        <div className="space-y-0"> {/* Adjusted from space-y-4, PostCard manages its own top/bottom structure, or divide-y handles it */}
+        <div className="divide-y divide-border">
           {[1, 2, 3].map(i => (
-            <div key={i} className="bg-card p-4 animate-pulse border-b"> {/* Added border-b for skeleton separation */}
+            <div key={i} className="bg-background p-4 animate-pulse">
               <div className="flex items-center space-x-3 mb-3">
                 <div className="h-10 w-10 rounded-full bg-muted"></div>
                 <div className="flex-1 space-y-2">
@@ -112,8 +110,10 @@ export default function HomePage() {
                 </div>
               </div>
               <div className="h-60 w-full rounded bg-muted mb-3"></div>
-              <div className="h-4 w-full rounded bg-muted mb-2"></div>
-              <div className="h-4 w-3/4 rounded bg-muted"></div>
+              <div className="space-y-1">
+                <div className="h-4 w-full rounded bg-muted"></div>
+                <div className="h-4 w-3/4 rounded bg-muted"></div>
+              </div>
             </div>
           ))}
         </div>
@@ -139,11 +139,6 @@ export default function HomePage() {
         </div>
       </header>
       
-      {/* Placeholder for Stories - can be implemented later */}
-      {/* <div className="px-4 py-2 border-b">
-        <p className="text-sm text-muted-foreground">Stories (coming soon)</p>
-      </div> */}
-      
       {posts.length > 0 ? (
         <div className="divide-y divide-border"> 
           {posts.map((post) => (
@@ -151,8 +146,8 @@ export default function HomePage() {
           ))}
         </div>
       ) : (
-        <div className="text-center py-20 px-4">
-          <Bell className="mx-auto h-12 w-12 text-muted-foreground" />
+        <div className="text-center py-20 px-4 flex flex-col items-center justify-center h-[calc(100vh-200px)]"> {/* Adjust height */}
+          <ImageIcon className="mx-auto h-16 w-16 text-muted-foreground/50 mb-4" />
           <h3 className="mt-2 text-lg font-medium">No posts yet</h3>
           <p className="mt-1 text-sm text-muted-foreground">
             Start by creating a new post or follow people to see their updates here.

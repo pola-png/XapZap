@@ -3,14 +3,14 @@
 
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { Home, MessageCircle, PlusSquare, User, Bell } from 'lucide-react';
+import { Home, MessageCircle, PlusSquare, User, Bell } from 'lucide-react'; // Using Bell for Status for now
 import { cn } from '@/lib/utils';
 
 const navItems = [
   { href: '/', label: 'Home', icon: Home },
   { href: '/chat', label: 'Chat', icon: MessageCircle },
   { href: '/upload', label: 'Upload', icon: PlusSquare },
-  { href: '/status', label: 'Status', icon: Bell },
+  { href: '/status', label: 'Status', icon: Bell }, // Changed from Activity to Status
   { href: '/profile', label: 'Profile', icon: User },
 ];
 
@@ -40,7 +40,7 @@ export default function BottomNavigation() {
               <item.icon 
                 className={cn('h-6 w-6 transition-transform duration-150 ease-in-out', isActive ? 'scale-110' : '')} 
                 strokeWidth={isActive ? 2.5 : 2} 
-                fill={isActive ? 'currentColor' : 'none'} // Fill active icon with current text color (primary)
+                fill={isActive && item.icon !== PlusSquare ? 'currentColor' : 'none'} // Fill active icon (not plus square)
               />
               <span className="mt-0.5 text-xs sr-only">{item.label}</span> {/* Label for accessibility */}
             </Link>

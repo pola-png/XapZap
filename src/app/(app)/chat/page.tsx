@@ -6,7 +6,7 @@ import UserAvatar from '@/components/app/UserAvatar';
 import Link from 'next/link';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { Input } from '@/components/ui/input';
-import { Search, MessageSquarePlus } from 'lucide-react';
+import { Search, MessageSquarePlus, Users } from 'lucide-react';
 import { useState, useMemo, useEffect } from 'react';
 import { Button } from '@/components/ui/button';
 
@@ -48,11 +48,17 @@ export default function ChatListPage() {
   const [searchTerm, setSearchTerm] = useState('');
   const [clientChats, setClientChats] = useState<Chat[]>([]);
   const [formattedTimestamps, setFormattedTimestamps] = useState<Record<string, string>>({});
+  const [isLoading, setIsLoading] = useState(true);
 
 
   useEffect(() => {
+    setIsLoading(true);
     // Simulate client-side fetching or initialization
-    setClientChats(mockChats);
+    const timer = setTimeout(() => {
+        setClientChats(mockChats);
+        setIsLoading(false);
+    }, 500);
+    return () => clearTimeout(timer);
   }, []);
   
   const filteredChats = useMemo(() => {
@@ -78,6 +84,47 @@ export default function ChatListPage() {
     });
     setFormattedTimestamps(newTimestamps);
   }, [clientChats]);
+
+  if (isLoading) {
+    return (
+      <div className="flex flex-col h-screen">
+        <header className="p-4 border-b sticky top-0 bg-background/95 backdrop-blur-sm z-10">
+          <div className="flex items-center justify-between">
+            <h1 className="text-xl font-semibold">Chats</h1>
+            <Button variant="ghost" size="icon" className="h-9 w-9">
+              <MessageSquarePlus className="h-5 w-5" />
+              <span className="sr-only">New Chat</span>
+            </Button>
+          </div>
+          <div className="relative mt-2">
+            <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+            <Input
+              type="search"
+              placeholder="Search chats..."
+              className="pl-10 h-10 bg-muted" // Changed background
+              disabled
+            />
+          </div>
+        </header>
+        <ScrollArea className="flex-grow">
+            <div className="divide-y divide-border animate-pulse">
+                {[1,2,3,4,5].map(i => (
+                    <div key={i} className="flex items-center space-x-3 p-4">
+                        <div className="h-12 w-12 rounded-full bg-muted-foreground/20"></div>
+                        <div className="flex-1 min-w-0 space-y-2">
+                            <div className="flex justify-between items-center">
+                                <div className="h-4 w-1/3 rounded bg-muted-foreground/20"></div>
+                                <div className="h-3 w-1/6 rounded bg-muted-foreground/20"></div>
+                            </div>
+                            <div className="h-3 w-3/4 rounded bg-muted-foreground/20"></div>
+                        </div>
+                    </div>
+                ))}
+            </div>
+        </ScrollArea>
+      </div>
+    );
+  }
 
 
   return (
@@ -128,9 +175,9 @@ export default function ChatListPage() {
             </Link>
           )) : (
              <div className="text-center py-10 px-4 flex flex-col items-center justify-center h-[calc(100vh-200px)]">
-                <Search className="h-12 w-12 text-muted-foreground/50 mb-4" />
+                <Users className="h-12 w-12 text-muted-foreground/50 mb-4" />
                 <h3 className="text-lg font-medium">
-                    {searchTerm ? "No chats found" : "No chats yet"}
+                    {searchTerm ? "No chats found" : "No active chats"}
                 </h3>
                 <p className="text-sm text-muted-foreground mt-1">
                     {searchTerm ? "Try a different search term." : "Start a new conversation to see it here."}

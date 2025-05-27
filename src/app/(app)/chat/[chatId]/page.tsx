@@ -1,7 +1,7 @@
 
 'use client';
 
-import type { Message, User, Chat } from '@/lib/types';
+import type { Message, User } from '@/lib/types';
 import UserAvatar from '@/components/app/UserAvatar';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -56,6 +56,8 @@ export default function ChatDetailPage() {
   const [newMessage, setNewMessage] = useState('');
   const [isLoading, setIsLoading] = useState(true);
   const scrollAreaRef = useRef<HTMLDivElement>(null);
+  const messagesEndRef = useRef<HTMLDivElement>(null);
+
 
   useEffect(() => {
     setIsLoading(true);
@@ -74,13 +76,8 @@ export default function ChatDetailPage() {
   }, [chatId]);
 
   useEffect(() => {
-    // Scroll to bottom when messages change
-    if (scrollAreaRef.current) {
-      const viewport = scrollAreaRef.current.querySelector('div[data-radix-scroll-area-viewport]');
-      if (viewport) {
-        viewport.scrollTop = viewport.scrollHeight;
-      }
-    }
+    // Scroll to bottom when messages change or on initial load
+    messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
   }, [messages]);
 
   const handleSendMessage = (e: React.FormEvent) => {
@@ -95,7 +92,12 @@ export default function ChatDetailPage() {
       timestamp: new Date().toISOString(),
     };
     setMessages(prevMessages => [...prevMessages, messageToSend]);
-    // mockDbMessages[chatId] = [...(mockDbMessages[chatId] || []), messageToSend]; // Update mock DB for persistence in session
+    // Update mock DB for persistence in session (optional, if you want messages to stick around during the session)
+    // if (mockDbMessages[chatId]) {
+    //   mockDbMessages[chatId] = [...mockDbMessages[chatId], messageToSend];
+    // } else {
+    //   mockDbMessages[chatId] = [messageToSend];
+    // }
     setNewMessage('');
   };
   
@@ -141,30 +143,33 @@ export default function ChatDetailPage() {
         </div>
       </header>
 
-      <ScrollArea className="flex-grow p-4 space-y-4" ref={scrollAreaRef}>
-        {messages.map((msg, index) => (
-          <div
-            key={msg.id}
-            className={cn(
-              "flex w-full max-w-[75%] flex-col gap-1 my-2", // Added my-2 for vertical spacing between messages
-              msg.sender.id === mockCurrentUser.id ? "ml-auto items-end" : "items-start"
-            )}
-          >
+      <ScrollArea className="flex-grow p-4" ref={scrollAreaRef}>
+        <div className="space-y-4">
+            {messages.map((msg) => (
             <div
-              className={cn(
-                "rounded-xl p-3 text-sm shadow", // Changed to rounded-xl
-                msg.sender.id === mockCurrentUser.id
-                  ? "bg-primary text-primary-foreground rounded-br-sm" // Changed to rounded-br-sm
-                  : "bg-card text-card-foreground rounded-bl-sm border" // Changed to rounded-bl-sm
-              )}
+                key={msg.id}
+                className={cn(
+                "flex w-full max-w-[75%] flex-col gap-1",
+                msg.sender.id === mockCurrentUser.id ? "ml-auto items-end" : "items-start"
+                )}
             >
-              <p>{msg.text}</p>
+                <div
+                className={cn(
+                    "rounded-xl p-3 text-sm shadow", 
+                    msg.sender.id === mockCurrentUser.id
+                    ? "bg-primary text-primary-foreground rounded-br-sm"
+                    : "bg-card text-card-foreground rounded-bl-sm border" 
+                )}
+                >
+                <p className="whitespace-pre-line">{msg.text}</p>
+                </div>
+                <span className="text-xs text-muted-foreground px-1">
+                {getFormattedTime(msg.timestamp)}
+                </span>
             </div>
-            <span className="text-xs text-muted-foreground px-1">
-              {getFormattedTime(msg.timestamp)}
-            </span>
-          </div>
-        ))}
+            ))}
+            <div ref={messagesEndRef} /> {/* Invisible element to scroll to */}
+        </div>
       </ScrollArea>
 
       <footer className="p-3 border-t bg-background sticky bottom-0">
@@ -185,7 +190,7 @@ export default function ChatDetailPage() {
             <Paperclip className="h-5 w-5" />
              <span className="sr-only">Attach file</span>
           </Button>
-          <Button type="submit" size="icon" className="h-9 w-9 bg-primary hover:bg-primary/90 flex-shrink-0 rounded-full">
+          <Button type="submit" size="icon" className="h-9 w-9 bg-primary hover:bg-primary/90 flex-shrink-0 rounded-full" disabled={!newMessage.trim()}>
             <Send className="h-5 w-5 text-primary-foreground" />
             <span className="sr-only">Send message</span>
           </Button>
@@ -194,3 +199,4 @@ export default function ChatDetailPage() {
     </div>
   );
 }
+

@@ -2,11 +2,12 @@
 'use client';
 
 import { Button } from '@/components/ui/button';
-import { Camera, Image as ImageIcon, Plus } from 'lucide-react'; // Added ImageIcon for empty state
-import Image from 'next/image';
-import Link from 'next/link'; // Added Link for "My Status"
+import { Camera, Image as ImageIcon, Plus, Loader2 } from 'lucide-react'; 
+import NextImage from 'next/image'; // Renamed to avoid conflict with Lucide's Image
+import Link from 'next/link'; 
 import { useState, useEffect } from 'react';
 import type { User } from '@/lib/types';
+import UserAvatar from '@/components/app/UserAvatar'; // Import UserAvatar
 
 interface StatusItem {
   id: string;
@@ -19,9 +20,9 @@ interface StatusItem {
 
 // Mock data for stories/statuses
 const generateMockStatuses = (): StatusItem[] => [
-  { id: 's1', user: { name: 'Alice W.', avatarUrl: 'https://placehold.co/100x100.png', dataAiHint: 'woman smiling' }, imageUrl: 'https://placehold.co/360x640.png?text=Nature+Walk', dataAiHint: 'nature forest', viewed: false, timestamp: new Date(Date.now() - 3600 * 1000 * 1).toISOString() },
-  { id: 's2', user: { name: 'Bob B.', avatarUrl: 'https://placehold.co/100x100.png', dataAiHint: 'man construction' }, imageUrl: 'https://placehold.co/360x640.png?text=City+Lights', dataAiHint: 'city night', viewed: true, timestamp: new Date(Date.now() - 3600 * 1000 * 3).toISOString() },
-  { id: 's3', user: { name: 'Charlie C.', avatarUrl: 'https://placehold.co/100x100.png', dataAiHint: 'vintage man' }, imageUrl: 'https://placehold.co/360x640.png?text=Cafe+Vibes', dataAiHint: 'coffee shop', viewed: false, timestamp: new Date(Date.now() - 3600 * 1000 * 5).toISOString() },
+  { id: 's1', user: { name: 'Alice W.', username: 'alicew', avatarUrl: 'https://placehold.co/100x100.png', dataAiHint: 'woman smiling' }, imageUrl: 'https://placehold.co/360x640.png', dataAiHint: 'nature forest', viewed: false, timestamp: new Date(Date.now() - 3600 * 1000 * 1).toISOString() },
+  { id: 's2', user: { name: 'Bob B.', username: 'bobuilds', avatarUrl: 'https://placehold.co/100x100.png', dataAiHint: 'man construction' }, imageUrl: 'https://placehold.co/360x640.png', dataAiHint: 'city night', viewed: true, timestamp: new Date(Date.now() - 3600 * 1000 * 3).toISOString() },
+  { id: 's3', user: { name: 'Charlie C.', username: 'charliec', avatarUrl: 'https://placehold.co/100x100.png', dataAiHint: 'vintage man' }, imageUrl: 'https://placehold.co/360x640.png', dataAiHint: 'coffee shop', viewed: false, timestamp: new Date(Date.now() - 3600 * 1000 * 5).toISOString() },
 ];
 
 const mockCurrentUser: User = {
@@ -59,7 +60,7 @@ export default function StatusPage() {
 
 
   return (
-    <div className="container mx-auto max-w-md px-0 py-0">
+    <div className="container mx-auto max-w-md px-0 py-0 h-screen flex flex-col">
       <header className="flex items-center justify-between p-4 border-b sticky top-0 bg-background/95 backdrop-blur-sm z-10">
         <h1 className="text-xl font-semibold">Status Updates</h1>
         <Button variant="ghost" size="icon" className="text-primary">
@@ -68,18 +69,12 @@ export default function StatusPage() {
         </Button>
       </header>
 
-      <div className="p-4 space-y-4">
+      <div className="p-4 space-y-4 flex-grow overflow-y-auto">
         {/* Current User's Status (Add new) */}
         <Link href="/status/create" legacyBehavior>
           <a className="flex items-center space-x-3 p-3 rounded-lg border hover:bg-accent transition-colors cursor-pointer shadow-sm">
             <div className="relative">
-              <Image 
-                src={mockCurrentUser.avatarUrl!} 
-                alt="Your avatar" 
-                width={56} height={56} 
-                className="rounded-full" 
-                data-ai-hint={mockCurrentUser.dataAiHint} 
-              />
+              <UserAvatar user={mockCurrentUser} size="lg" />
               <div className="absolute -bottom-1 -right-1 bg-primary text-primary-foreground rounded-full p-1 border-2 border-background">
                 <Plus size={14} strokeWidth={3}/>
               </div>
@@ -92,8 +87,8 @@ export default function StatusPage() {
         </Link>
         
         {isLoading && (
-            <div className="text-center py-10">
-                <Camera className="mx-auto h-8 w-8 animate-pulse text-muted-foreground" />
+            <div className="text-center py-10 flex flex-col items-center justify-center">
+                <Loader2 className="mx-auto h-8 w-8 animate-spin text-muted-foreground" />
                 <p className="mt-2 text-sm text-muted-foreground">Loading statuses...</p>
             </div>
         )}
@@ -105,13 +100,7 @@ export default function StatusPage() {
               <Link href={`/status/${status.id}`} key={status.id} legacyBehavior>
                 <a className={`flex items-center space-x-3 p-3 rounded-lg hover:bg-accent transition-colors cursor-pointer ${status.viewed ? 'opacity-70' : ''}`}>
                   <div className={`relative p-0.5 rounded-full ${!status.viewed ? 'bg-gradient-to-tr from-yellow-400 via-red-500 to-pink-500' : 'bg-muted'}`}>
-                    <Image 
-                        src={status.user.avatarUrl!} 
-                        alt={status.user.name!} 
-                        width={56} height={56} 
-                        className="rounded-full border-2 border-background" 
-                        data-ai-hint={status.user.dataAiHint} 
-                    />
+                    <UserAvatar user={status.user} size="lg" className="border-2 border-background" />
                   </div>
                   <div>
                     <p className="font-medium text-base">{status.user.name}</p>
@@ -124,7 +113,7 @@ export default function StatusPage() {
         )}
         
         {!isLoading && statuses.length === 0 && (
-           <div className="text-center py-20 flex flex-col items-center justify-center h-[calc(100vh-300px)]">
+           <div className="text-center py-20 flex flex-col items-center justify-center flex-grow">
              <ImageIcon className="h-16 w-16 text-muted-foreground/50 mb-4" />
              <h3 className="text-lg font-medium">No Status Updates</h3>
              <p className="text-sm text-muted-foreground mt-1">When your friends share statuses, you'll see them here.</p>

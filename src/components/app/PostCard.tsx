@@ -1,13 +1,13 @@
 
 'use client';
 
-import type { Post } from '@/lib/types';
+import type { Post, User } from '@/lib/types'; // Assuming mockCurrentUser is also in types or imported separately
+import { mockCurrentUser } from '@/lib/types'; // Import mockCurrentUser for comment avatar
 import Image from 'next/image';
 import Link from 'next/link';
 import UserAvatar from '@/components/app/UserAvatar';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardFooter, CardHeader } from '@/components/ui/card';
-import { Separator } from '@/components/ui/separator';
 import { Heart, MessageCircle, Send, Bookmark, MoreHorizontal } from 'lucide-react';
 import { useState, useEffect } from 'react';
 import { cn } from '@/lib/utils';
@@ -35,7 +35,7 @@ export default function PostCard({ post }: PostCardProps) {
     } else if (diffSeconds < 86400) {
       setFormattedTimestamp(`${Math.floor(diffSeconds / 3600)}h ago`);
     } else {
-      setFormattedTimestamp(postDate.toLocaleDateString(undefined, { year: 'numeric', month: 'short', day: 'numeric' }));
+      setFormattedTimestamp(postDate.toLocaleDateString(undefined, { month: 'short', day: 'numeric' }));
     }
   }, [post.timestamp]);
 
@@ -69,10 +69,12 @@ export default function PostCard({ post }: PostCardProps) {
           <Image
             src={post.imageUrl}
             alt={post.caption || 'Post image'}
-            layout="fill"
-            objectFit="cover"
+            fill
+            sizes="(max-width: 640px) 100vw, 600px" // Basic sizes, can be refined
+            style={{ objectFit: 'cover' }}
             data-ai-hint={post.dataAiHint}
             className="sm:rounded-none" // Ensure no rounding if card is edge-to-edge
+            priority={post.id === 'post1' || post.id === 'post2'} // Prioritize first few images
           />
         </div>
       )}
@@ -101,7 +103,7 @@ export default function PostCard({ post }: PostCardProps) {
         {likesCount > 0 && (
            <p className="text-sm font-semibold mb-1">{likesCount.toLocaleString()} like{likesCount !== 1 ? 's' : ''}</p>
         )}
-        {post.caption && <p className="text-sm">{post.caption}</p>}
+        {post.caption && <p className="text-sm whitespace-pre-line">{post.caption}</p>}
         {post.commentsCount > 0 && (
             <Link href={`/post/${post.id}/comments`} legacyBehavior>
                 <a className="text-sm text-muted-foreground mt-1 block hover:underline">
@@ -111,8 +113,8 @@ export default function PostCard({ post }: PostCardProps) {
         )}
       </CardContent>
       
-      <CardFooter className="p-3 sm:p-4 pt-0 border-t border-transparent group-last:border-b-0"> {/* Simpler comment input for now */}
-         <UserAvatar user={post.author} size="sm" className="mr-2" /> {/* Placeholder for current user avatar */}
+      <CardFooter className="p-3 sm:p-4 pt-0 border-t border-transparent group-last:border-b-0">
+         <UserAvatar user={mockCurrentUser} size="sm" className="mr-2" /> {/* Placeholder for current user avatar */}
         <input
           type="text"
           placeholder="Add a comment..."

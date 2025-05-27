@@ -4,65 +4,79 @@
 import UserAvatar from '@/components/app/UserAvatar';
 import { Button } from '@/components/ui/button';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import { Cog, UserPlus, Edit3, Share2 } from 'lucide-react';
+import { Cog, UserPlus, Edit3, Share2, Settings } from 'lucide-react';
 import Link from 'next/link';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import type { User } from '@/lib/types';
 import { useState, useEffect } from 'react';
+import { Loader2 } from 'lucide-react';
 
 // Mock current user data - in a real app, this would come from auth context
 const mockUser: User = {
   id: 'user-current',
-  name: 'Alex Johnson', // Changed name
-  username: 'alexj_codes', // Changed username
+  name: 'Alex Johnson', 
+  username: 'alexj_codes', 
   avatarUrl: 'https://placehold.co/150x150.png',
-  dataAiHint: 'man portrait',
-  bio: "Frontend dev crafting beautiful UIs. Coffee enthusiast. Avid reader. Exploring the web, one component at a time. 🚀", // Updated bio
-  postsCount: 37, // Updated count
-  followersCount: 256, // Updated count
-  followingCount: 112, // Updated count
+  dataAiHint: 'man portrait tech',
+  bio: "Frontend dev crafting beautiful UIs. Coffee enthusiast. Avid reader. Exploring the web, one component at a time. 🚀", 
+  postsCount: 37, 
+  followersCount: 256, 
+  followingCount: 112, 
   isCurrentUser: true,
 };
 
-export default function ProfilePage() {
+export default function ProfilePage({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
   const router = useRouter();
   const searchParams = useSearchParams();
   const [currentUser, setCurrentUser] = useState<User | null>(null);
+  const [isLoading, setIsLoading] = useState(true);
 
   useEffect(() => {
+    setIsLoading(true);
     // Simulate fetching user data
-    setCurrentUser(mockUser);
+    const timer = setTimeout(() => {
+        setCurrentUser(mockUser);
+        setIsLoading(false);
+    }, 300);
+    return () => clearTimeout(timer);
   }, []);
 
   // Determine active tab based on pathname or query param for initial load
   const getActiveTab = () => {
-    const tabFromQuery = searchParams.get('tab');
+    const tabFromQuery = searchParams.get('tab'); // e.g. /profile?tab=followers
     if (tabFromQuery && ['posts', 'followers', 'following'].includes(tabFromQuery)) return tabFromQuery;
-    if (pathname === '/profile' || pathname.endsWith('/profile/posts')) return 'posts';
-    if (pathname.endsWith('/profile/followers')) return 'followers';
-    if (pathname.endsWith('/profile/following')) return 'following';
+
+    // Determine from path segments
+    if (pathname === '/profile' || pathname.startsWith('/profile/posts')) return 'posts';
+    if (pathname.startsWith('/profile/followers')) return 'followers';
+    if (pathname.startsWith('/profile/following')) return 'following';
     return 'posts'; // Default to posts
   };
   
   const [activeTab, setActiveTab] = useState(getActiveTab());
 
+  // Update activeTab when pathname or searchParams change (e.g., browser back/forward)
   useEffect(() => {
     setActiveTab(getActiveTab());
   }, [pathname, searchParams]);
 
+  const handleTabChange = (value: string) => {
+    setActiveTab(value);
+    router.push(`/profile/${value}`, { scroll: false });
+  };
 
-  if (!currentUser) {
+  if (isLoading || !currentUser) {
     return (
-      <div className="flex items-center justify-center h-screen">
-        <Cog className="h-8 w-8 animate-spin text-primary" />
-        <p className="ml-2">Loading profile...</p>
+      <div className="flex flex-col items-center justify-center h-[calc(100vh-128px)]"> {/* Adjust height considering navs */}
+        <Loader2 className="h-8 w-8 animate-spin text-primary" />
+        <p className="ml-2 mt-2 text-muted-foreground">Loading profile...</p>
       </div>
     );
   }
 
   return (
-    <div className="container mx-auto max-w-3xl px-0 md:px-4 py-0 md:py-4"> {/* Adjusted padding */}
+    <div className="container mx-auto max-w-3xl px-0 md:px-4 py-0 md:py-4 flex flex-col min-h-[calc(100vh-64px)]"> {/* Adjust height for bottom nav */}
       {/* Profile Header */}
       <div className="p-4">
         <div className="flex flex-col sm:flex-row items-center sm:items-start space-y-4 sm:space-y-0 sm:space-x-6 mb-6">
@@ -73,7 +87,7 @@ export default function ProfilePage() {
               {currentUser.isCurrentUser && (
                 <Link href="/profile/settings" legacyBehavior>
                   <Button variant="ghost" size="icon" className="text-muted-foreground h-8 w-8 sm:h-9 sm:w-9">
-                    <Cog className="h-5 w-5" />
+                    <Settings className="h-5 w-5" />
                     <span className="sr-only">Settings</span>
                   </Button>
                 </Link>
@@ -83,9 +97,9 @@ export default function ProfilePage() {
             {currentUser.bio && <p className="text-sm mb-3 leading-relaxed max-w-md mx-auto sm:mx-0">{currentUser.bio}</p>}
             
             <div className="flex justify-center sm:justify-start space-x-6 text-sm mb-4">
-              <div><span className="font-bold text-base">{currentUser.postsCount}</span> posts</div>
-              <Link href="/profile/followers?tab=followers" className="hover:underline"><span className="font-bold text-base">{currentUser.followersCount}</span> followers</Link>
-              <Link href="/profile/following?tab=following" className="hover:underline"><span className="font-bold text-base">{currentUser.followingCount}</span> following</Link>
+              <div><span className="font-bold text-base">{currentUser.postsCount || 0}</span> posts</div>
+              <Link href="/profile/followers" onClick={() => handleTabChange('followers')} className="hover:underline"><span className="font-bold text-base">{currentUser.followersCount || 0}</span> followers</Link>
+              <Link href="/profile/following" onClick={() => handleTabChange('following')} className="hover:underline"><span className="font-bold text-base">{currentUser.followingCount || 0}</span> following</Link>
             </div>
 
             {currentUser.isCurrentUser && (
@@ -102,16 +116,12 @@ export default function ProfilePage() {
         </div>
       </div>
 
-      {/* Tabs for Posts, Followers, Following */}
       <Tabs 
         value={activeTab} 
-        onValueChange={(value) => {
-          setActiveTab(value);
-          router.push(`/profile/${value}`, { scroll: false });
-        }}
-        className="w-full"
+        onValueChange={handleTabChange}
+        className="w-full flex flex-col flex-grow"
       >
-        <TabsList className="grid w-full grid-cols-3 rounded-none sm:rounded-md border-y sm:border bg-background shadow-sm">
+        <TabsList className="grid w-full grid-cols-3 rounded-none sm:rounded-md border-y sm:border bg-background shadow-sm sticky top-0 z-10">
           <TabsTrigger value="posts" className="py-3 text-sm sm:text-base data-[state=active]:border-primary data-[state=active]:text-primary data-[state=active]:font-semibold data-[state=active]:shadow-none rounded-none sm:rounded-l-sm data-[state=active]:border-b-2 sm:data-[state=active]:border-b-2">
             Posts
           </TabsTrigger>
@@ -122,23 +132,14 @@ export default function ProfilePage() {
             Following
           </TabsTrigger>
         </TabsList>
-        {/* 
-          Content for these tabs will be rendered by their respective pages:
-          /profile/posts/page.tsx
-          /profile/followers/page.tsx
-          /profile/following/page.tsx
-          The `children` prop of this layout component will render the active tab's page.
-        */}
+        
+        {/* The children prop will render the content of the active tab's page */}
+        <div className="flex-grow">
+            {children}
+        </div>
       </Tabs>
     </div>
   );
 }
 // Export mockUser to be used in sub-pages if needed
 export { mockUser as mockUserProfile };
-
-// New UserAvatar props to include 'xl'
-declare module '@/components/app/UserAvatar' {
-    interface UserAvatarProps {
-        size?: 'sm' | 'md' | 'lg' | 'xl';
-    }
-}
