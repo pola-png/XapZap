@@ -121,7 +121,7 @@ export default function AuthForm({ mode }: AuthFormProps) {
         description: "You have been (simulated) signed in.",
         variant: "default",
       });
-      router.push('/'); // Redirect to home/feed page
+      router.push('/chat'); // Redirect to chat page
     }
   }
 
