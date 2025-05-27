@@ -5,15 +5,21 @@ import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { useState, type FormEvent, type ChangeEvent } from "react";
+import { useState, type FormEvent, type ChangeEvent, useEffect } from "react";
 import { ImagePlus, Send, X } from "lucide-react";
 import NextImage from "next/image"; // Renamed to avoid conflict with global Image
+import { useRouter } from "next/navigation";
+import type { Post } from "@/lib/types";
+import { mockUser } from "../profile/page"; // Import the mock user
+import { useToast } from "@/hooks/use-toast";
 
 export default function UploadPage() {
   const [text, setText] = useState("");
   const [imagePreviews, setImagePreviews] = useState<string[]>([]);
-  const [imageFiles, setImageFiles] = useState<File[]>([]);
+  const [imageFiles, setImageFiles] = useState<File[]>([]); // We'll keep this if we need File objects later
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const router = useRouter();
+  const { toast } = useToast();
 
   const handleImageChange = (event: ChangeEvent<HTMLInputElement>) => {
     if (event.target.files) {
@@ -37,10 +43,14 @@ export default function UploadPage() {
         setImagePreviews(prev => [...prev, ...newPreviewsToAdd]);
       }).catch(error => {
           console.error("Error reading files:", error);
-          // TODO: Add user-facing error message (e.g., toast)
+          toast({
+            variant: "destructive",
+            title: "Image Read Error",
+            description: "Could not read one or more image files.",
+          });
       });
 
-      event.target.value = ""; // Reset file input to allow re-selecting the same file(s) if needed
+      event.target.value = ""; 
     }
   };
 
@@ -54,14 +64,52 @@ export default function UploadPage() {
     if (!text.trim() && imageFiles.length === 0) return; 
 
     setIsSubmitting(true);
-    await new Promise(resolve => setTimeout(resolve, 1500));
-    console.log("Submitting post:", { text, imageCount: imageFiles.length, imageNames: imageFiles.map(f => f.name) });
+    
+    // Simulate API call
+    await new Promise(resolve => setTimeout(resolve, 1000)); 
+
+    const newPost: Post = {
+      id: `new-post-${Date.now()}-${Math.random().toString(36).substring(2, 9)}`,
+      user: mockUser,
+      text: text.trim(),
+      // For simplicity, use the first image preview as the imageUrl.
+      // In a real app, you'd upload files and get back URLs.
+      imageUrl: imagePreviews.length > 0 ? imagePreviews[0] : undefined,
+      // if supporting multiple images, this would be an array of URLs
+      likes: 0,
+      comments: [],
+      viewCount: 0,
+      shares: 0,
+      createdAt: new Date().toISOString(),
+      isLiked: false,
+      isSaved: false,
+    };
+
+    console.log("Submitting new post:", newPost);
+
+    try {
+      localStorage.setItem('newlyCreatedPost', JSON.stringify(newPost));
+    } catch (error) {
+      console.error("Error saving post to localStorage:", error);
+      toast({
+        variant: "destructive",
+        title: "Post Error",
+        description: "Could not temporarily save your post. Please try again.",
+      });
+      setIsSubmitting(false);
+      return;
+    }
     
     setText("");
     setImageFiles([]);
     setImagePreviews([]);
     setIsSubmitting(false);
-    // Example: toast({ title: "Post Created!", description: "Your post has been successfully uploaded." });
+    
+    toast({ 
+        title: "Post Created!", 
+        description: "Your post has been successfully (simulated) created." 
+    });
+    router.push('/'); // Redirect to the feed page
   };
 
   return (
@@ -69,7 +117,7 @@ export default function UploadPage() {
       <h1 className="text-2xl font-bold text-center text-primary mb-6">Create New Post</h1>
       
       <form onSubmit={handleSubmit} className="space-y-6">
-        <div> {/* Container for Textarea and Previews */}
+        <div> 
           <Label htmlFor="postText" className="sr-only">What's on your mind?</Label>
           <Textarea
             id="postText"
@@ -77,19 +125,18 @@ export default function UploadPage() {
             value={text}
             onChange={(e) => setText(e.target.value)}
             className="min-h-[120px] text-base w-full rounded-md shadow-sm focus:ring-primary focus:border-primary"
-            // No maxLength, no character counter
           />
 
           {imagePreviews.length > 0 && (
-            <div className="mt-2 flex flex-wrap gap-2"> {/* Minimal space before previews, gap between previews */}
+            <div className="mt-2 flex flex-wrap gap-2">
               {imagePreviews.map((preview, index) => (
-                <div key={index} className="relative w-24 h-24 rounded-md overflow-hidden border shadow-sm data-ai-hint='user uploaded content'">
+                <div key={index} className="relative w-24 h-24 rounded-md overflow-hidden border shadow-sm" data-ai-hint="user uploaded content">
                   <NextImage src={preview} alt={`Selected image preview ${index + 1}`} layout="fill" objectFit="cover" />
                   <Button
                     type="button"
                     variant="destructive"
                     size="icon"
-                    className="absolute top-1 right-1 h-6 w-6 p-0 rounded-full shadow-md" // Smaller remove button
+                    className="absolute top-1 right-1 h-6 w-6 p-0 rounded-full shadow-md"
                     onClick={() => removeImage(index)}
                     aria-label={`Remove image ${index + 1}`}
                   >
@@ -115,9 +162,8 @@ export default function UploadPage() {
             className="hidden" 
             accept="image/png, image/jpeg, image/gif" 
             onChange={handleImageChange} 
-            multiple // Allow multiple file selection
+            multiple
           />
-          {/* Text hint removed */}
         </div>
 
         <Button 

@@ -1,3 +1,4 @@
+
 "use client";
 
 import UserAvatar from "@/components/app/UserAvatar";
@@ -7,8 +8,9 @@ import { Separator } from "@/components/ui/separator";
 import type { User } from "@/lib/types";
 import { Edit3, Settings, LogOut, Users, FileText, UserPlus } from "lucide-react";
 import Link from "next/link";
-// No actual auth for now, so using mock user
-const mockUser: User = {
+
+// Export mockUser so it can be used elsewhere (e.g., for new posts)
+export const mockUser: User = {
   id: "currentUser",
   username: "myusername",
   name: "My Full Name",

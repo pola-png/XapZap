@@ -1,11 +1,14 @@
+
+"use client"; // Required for useState and useEffect
+
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import PostCard from "@/components/app/PostCard";
 import type { Post } from "@/lib/types";
-import { Suspense } from "react";
+import { Suspense, useEffect, useState } from "react";
 import { Skeleton } from "@/components/ui/skeleton";
 
-// Mock data for posts
-const mockPosts: Post[] = [
+// Original mock data for posts
+const initialMockPosts: Post[] = [
   {
     id: "1",
     user: { id: "u1", username: "naturelover", name: "Alex Green", avatarUrl: "https://placehold.co/100x100.png?a=1", bio: "Exploring the world" },
@@ -15,7 +18,7 @@ const mockPosts: Post[] = [
     comments: [],
     viewCount: 1500,
     shares: 15,
-    createdAt: new Date(Date.now() - 3600 * 1000 * 2).toISOString(), // 2 hours ago
+    createdAt: new Date(Date.now() - 3600 * 1000 * 2).toISOString(), 
     isLiked: false,
     isSaved: true,
   },
@@ -28,7 +31,7 @@ const mockPosts: Post[] = [
     comments: [],
     viewCount: 3200,
     shares: 30,
-    createdAt: new Date(Date.now() - 3600 * 1000 * 5).toISOString(), // 5 hours ago
+    createdAt: new Date(Date.now() - 3600 * 1000 * 5).toISOString(), 
     isLiked: true,
     isSaved: false,
   },
@@ -41,7 +44,7 @@ const mockPosts: Post[] = [
     comments: [],
     viewCount: 10000,
     shares: 100,
-    createdAt: new Date(Date.now() - 3600 * 1000 * 24).toISOString(), // 1 day ago
+    createdAt: new Date(Date.now() - 3600 * 1000 * 24).toISOString(), 
     isLiked: false,
     isSaved: false,
   },
@@ -77,9 +80,25 @@ function FeedSkeleton() {
 
 
 export default function HomePage() {
-  // In a real app, these would be fetched from an API
-  const forYouPosts = mockPosts; 
-  const trendingPosts = [...mockPosts].reverse(); // Simple mock for trending
+  const [forYouPosts, setForYouPosts] = useState<Post[]>(initialMockPosts);
+  // Trending posts can still be derived or managed separately if needed
+  const trendingPosts = [...initialMockPosts].reverse(); 
+
+  useEffect(() => {
+    // Check for a newly created post from localStorage
+    const newPostString = localStorage.getItem('newlyCreatedPost');
+    if (newPostString) {
+      try {
+        const newPost: Post = JSON.parse(newPostString);
+        // Add the new post to the beginning of the forYouPosts array
+        setForYouPosts(prevPosts => [newPost, ...prevPosts.filter(p => p.id !== newPost.id)]); // Avoid duplicates if any
+        localStorage.removeItem('newlyCreatedPost'); // Clear it after adding
+      } catch (error) {
+        console.error("Error parsing new post from localStorage:", error);
+        localStorage.removeItem('newlyCreatedPost'); // Clear if malformed
+      }
+    }
+  }, []); // Empty dependency array means this runs once on mount
 
   return (
     <div className="container mx-auto max-w-2xl px-0 md:px-4 py-4">
@@ -95,9 +114,16 @@ export default function HomePage() {
         <TabsContent value="foryou">
           <Suspense fallback={<FeedSkeleton />}>
             <div className="space-y-1 px-2 md:px-0">
-              {forYouPosts.map((post) => (
-                <PostCard key={post.id} post={post} />
-              ))}
+              {forYouPosts.length > 0 ? (
+                forYouPosts.map((post) => (
+                  <PostCard key={post.id} post={post} />
+                ))
+              ) : (
+                <div className="text-center text-muted-foreground py-10">
+                  <p className="text-lg">No posts yet.</p>
+                  <p>Follow people or check back later!</p>
+                </div>
+              )}
             </div>
           </Suspense>
         </TabsContent>
