@@ -11,7 +11,7 @@ export default function RootPage() {
   useEffect(() => {
     const timer = setTimeout(() => {
       router.push('/auth/sign-in');
-    }, 3000); // Redirect after 3 seconds
+    }, 1000); // Redirect after 1 second
 
     return () => clearTimeout(timer); // Cleanup the timer if the component unmounts
   }, [router]);
@@ -33,4 +33,3 @@ export default function RootPage() {
     </div>
   );
 }
-
