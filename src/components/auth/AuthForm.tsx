@@ -19,7 +19,7 @@ import {
 import { Input } from '@/components/ui/input';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
-import { AlertTriangle, Eye, EyeOff } from "lucide-react"; 
+import { AlertTriangle, Eye, EyeOff, Loader2 } from "lucide-react"; 
 
 // Mock user data - in a real app, this would come from a database
 const mockUsers: Array<z.infer<typeof signUpSchemaInternal>> = [
@@ -37,16 +37,14 @@ const signInSchema = z.object({
   password: z.string().min(1, { message: 'Password is required.' }),
 });
 
-// Internal schema for mockUsers and form, includes password
 const signUpSchemaInternal = z.object({
   name: z.string().min(1, { message: 'Name is required.' }),
   email: z.string().email({ message: 'Invalid email address.' }),
   password: z.string().min(6, { message: 'Password must be at least 6 characters.' }),
   countryCode: z.string().min(1, { message: 'Country code is required.' }),
-  localPhoneNumber: z.string().min(1, { message: 'Phone number is required.' }),
+  localPhoneNumber: z.string().min(7, { message: 'Phone number must be at least 7 digits.' }),
 });
 
-// Schema for form validation (excluding direct password storage in 'values' after submission if sensitive)
 const signUpSchemaForm = signUpSchemaInternal;
 
 
@@ -123,8 +121,8 @@ export default function AuthForm({ mode }: AuthFormProps) {
       mockUsers.push(typedValues);
       console.log('Simulating: New user added to mockUsers', typedValues.email);
       alert(`Sign up successful! Welcome to XapZap, ${typedValues.name}!\nA confirmation email (simulated) has been sent to ${typedValues.email}. You are now signed in.`);
-      router.push('/'); // Redirect to the home page
-    } else { // signin mode
+      router.push('/'); 
+    } else { 
       const typedValues = values as z.infer<typeof signInSchema>;
       const existingUser = mockUsers.find(user => user.email === typedValues.email);
       if (!existingUser) {
@@ -138,17 +136,14 @@ export default function AuthForm({ mode }: AuthFormProps) {
         return;
       }
       alert(`Sign in successful! Welcome back, ${existingUser.name}!`);
-      router.push('/'); // Redirect to the home page
+      router.push('/'); 
     }
     setIsLoading(false);
   }
 
   const handleForgotPassword = () => {
-    const email = form.getValues("email");
-    if (email) {
-      alert(`If an account exists for ${email}, a password reset link (simulated) has been sent.`);
-    } else {
-      alert("Please enter your email address first to reset your password.");
+    if (!isLoading) {
+      router.push('/auth/forgot-password');
     }
   };
 
@@ -270,12 +265,10 @@ export default function AuthForm({ mode }: AuthFormProps) {
                       )}
                     />
                   </div>
-                  <FormMessage>
-                    { (form.formState.errors as any).countryCode?.message || (form.formState.errors as any).localPhoneNumber?.message || (form.formState.errors as any).phoneNumber?.message}
+                   <FormMessage>
+                    { (form.formState.errors as any).countryCode?.message || (form.formState.errors as any).localPhoneNumber?.message }
                   </FormMessage>
                 </FormItem>
-
-                {/* Removed "Detecting country code..." message block */}
 
                 {countryCodeDetectionError && (
                   <Alert variant="destructive">
@@ -303,7 +296,12 @@ export default function AuthForm({ mode }: AuthFormProps) {
             )}
 
             <Button type="submit" className="w-full" disabled={isLoading || (isSignUp && isDetectingCountryCode)}>
-              {isLoading ? (isSignUp ? 'Creating Account...' : 'Signing In...') : (isSignUp ? 'Sign Up' : 'Sign In')}
+              {isLoading ? (
+                <>
+                 <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                 <span>{isSignUp ? 'Creating Account...' : 'Signing In...'}</span>
+                </>
+              ) : (isSignUp ? 'Sign Up' : 'Sign In')}
             </Button>
           </form>
         </Form>
@@ -325,3 +323,4 @@ export default function AuthForm({ mode }: AuthFormProps) {
     </Card>
   );
 }
+
