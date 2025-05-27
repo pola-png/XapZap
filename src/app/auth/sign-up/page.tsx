@@ -1,15 +1,14 @@
 
-import Link from "next/link";
-import AuthForm from "@/components/auth/AuthForm"; // Added import
-
 export default function SignUpPage() {
   return (
-    <div className="text-center w-full max-w-md"> {/* Ensured AuthForm has a container */}
-      <Link href="/" className="mb-8 text-4xl font-bold text-primary">
-        XapZap
-      </Link>
-      {/* The AuthForm was previously commented out or removed during blank page diagnosis. Restoring it. */}
-      <AuthForm mode="signup" />
+    <div className="bg-green-100 p-4">
+      <h2 className="text-lg font-semibold text-black">Sign-Up Page Content</h2>
+      <p className="text-gray-800">
+        This is the simplified content for the Sign-Up page.
+      </p>
+      <p className="text-gray-800">
+        If you see this on a green background inside a blue area with a red border, the basic page rendering is working.
+      </p>
     </div>
   );
 }
