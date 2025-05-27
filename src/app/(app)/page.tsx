@@ -6,6 +6,8 @@ import PostCard from "@/components/app/PostCard";
 import type { Post } from "@/lib/types";
 import { Suspense, useEffect, useState } from "react";
 import { Skeleton } from "@/components/ui/skeleton";
+import { Search, Bell } from "lucide-react"; // Added Search and Bell icons
+import { Button } from "@/components/ui/button"; // Added Button component
 
 // Original mock data for posts
 const initialMockPosts: Post[] = [
@@ -14,6 +16,7 @@ const initialMockPosts: Post[] = [
     user: { id: "u1", username: "naturelover", name: "Alex Green", avatarUrl: "https://placehold.co/100x100.png?a=1", bio: "Exploring the world" },
     text: "Beautiful sunset today! 🌅 #nature #sunset #beautiful",
     imageUrl: "https://placehold.co/600x600.png?a=2",
+    dataAiHint: "sunset nature",
     likes: 120,
     comments: [],
     viewCount: 1500,
@@ -27,6 +30,7 @@ const initialMockPosts: Post[] = [
     user: { id: "u2", username: "foodiegal", name: "Bella Cuisina", avatarUrl: "https://placehold.co/100x100.png?a=3", bio: "Pasta la vista, baby!" },
     text: "Cooked up a storm today! This pasta was divine. 🍝 Who wants the recipe?",
     imageUrl: "https://placehold.co/600x600.png?a=4",
+    dataAiHint: "pasta food",
     likes: 250,
     comments: [],
     viewCount: 3200,
@@ -40,6 +44,7 @@ const initialMockPosts: Post[] = [
     user: { id: "u3", username: "techwiz", name: "Casey Bytes", avatarUrl: "https://placehold.co/100x100.png?a=5", bio: "Coding the future." },
     text: "Just launched my new app! Check it out. Link in bio. #tech #innovation #startup",
     imageUrl: "https://placehold.co/600x600.png?a=6",
+    dataAiHint: "tech computer",
     likes: 500,
     comments: [],
     viewCount: 10000,
@@ -104,7 +109,14 @@ export default function HomePage() {
     <div className="container mx-auto max-w-2xl px-0 md:px-4 py-4">
       <div className="flex items-center justify-between px-4 mb-4 md:px-0">
         <h1 className="text-2xl font-bold text-primary">XapZap</h1>
-        {/* Future: Search or Notification Icons */}
+        <div className="flex items-center space-x-1">
+          <Button variant="ghost" size="icon" aria-label="Search">
+            <Search className="h-5 w-5" />
+          </Button>
+          <Button variant="ghost" size="icon" aria-label="Notifications">
+            <Bell className="h-5 w-5" />
+          </Button>
+        </div>
       </div>
       <Tabs defaultValue="foryou" className="w-full">
         <TabsList className="grid w-full grid-cols-2 mb-4">

@@ -1,3 +1,4 @@
+
 "use client";
 
 import Image from 'next/image';
@@ -7,7 +8,7 @@ import { Card, CardContent, CardFooter, CardHeader } from '@/components/ui/card'
 import UserAvatar from '@/components/app/UserAvatar';
 import type { Post } from '@/lib/types';
 import { useState, useEffect } from 'react';
-import { Badge } from '@/components/ui/badge';
+import { cn } from '@/lib/utils';
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -30,10 +31,10 @@ export default function PostCard({ post }: PostCardProps) {
     const postDate = new Date(post.createdAt);
     const now = new Date();
     const diffSeconds = Math.floor((now.getTime() - postDate.getTime()) / 1000);
-    if (diffSeconds < 60) setTimeAgo(`${diffSeconds}s`);
-    else if (diffSeconds < 3600) setTimeAgo(`${Math.floor(diffSeconds / 60)}m`);
-    else if (diffSeconds < 86400) setTimeAgo(`${Math.floor(diffSeconds / 3600)}h`);
-    else setTimeAgo(`${Math.floor(diffSeconds / 86400)}d`);
+    if (diffSeconds < 60) setTimeAgo(\`\${diffSeconds}s\`);
+    else if (diffSeconds < 3600) setTimeAgo(\`\${Math.floor(diffSeconds / 60)}m\`);
+    else if (diffSeconds < 86400) setTimeAgo(\`\${Math.floor(diffSeconds / 3600)}h\`);
+    else setTimeAgo(\`\${Math.floor(diffSeconds / 86400)}d\`);
   }, [post.createdAt]);
 
 
@@ -77,7 +78,7 @@ export default function PostCard({ post }: PostCardProps) {
               alt="Post image" 
               layout="fill" 
               objectFit="cover" 
-              data-ai-hint="social media post"
+              data-ai-hint={post.dataAiHint || "social media post"}
             />
           </div>
         )}

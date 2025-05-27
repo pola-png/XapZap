@@ -1,3 +1,4 @@
+
 export interface User {
   id: string;
   username: string;
@@ -16,10 +17,11 @@ export interface Comment {
 }
 
 export interface Post {
-  id: string;
+  id:string;
   user: User;
   text?: string;
   imageUrl?: string;
+  dataAiHint?: string; // For AI image search keywords
   videoUrl?: string; // For future video support
   likes: number;
   comments: Comment[]; // Simplified for now, could be just a count or fetched separately
