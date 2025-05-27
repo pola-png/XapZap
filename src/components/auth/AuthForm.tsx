@@ -19,7 +19,7 @@ import {
 import { Input } from '@/components/ui/input';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
-import { AlertTriangle, Terminal, Eye, EyeOff } from "lucide-react"; 
+import { AlertTriangle, Eye, EyeOff } from "lucide-react"; 
 
 // Mock user data - in a real app, this would come from a database
 const mockUsers: Array<z.infer<typeof signUpSchemaInternal>> = [
@@ -275,12 +275,8 @@ export default function AuthForm({ mode }: AuthFormProps) {
                   </FormMessage>
                 </FormItem>
 
-                {isDetectingCountryCode && (
-                  <div className="p-2 text-xs text-muted-foreground border rounded-md flex items-center gap-2 bg-background/50">
-                    <Terminal className="h-4 w-4" />
-                    <span>Detecting country code...</span>
-                  </div>
-                )}
+                {/* Removed "Detecting country code..." message block */}
+
                 {countryCodeDetectionError && (
                   <Alert variant="destructive">
                     <AlertTriangle className="h-4 w-4" />
