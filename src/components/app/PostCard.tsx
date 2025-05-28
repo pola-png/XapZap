@@ -9,12 +9,12 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardFooter, CardHeader } from '@/components/ui/card';
 import {
   Heart, MessageCircle, Send, Bookmark, MoreHorizontal, BarChart2,
-  PlayCircle, PauseCircle, Mic, UploadCloud, AlertTriangle, StopCircle
+  PlayCircle, PauseCircle, Mic, StopCircle
 } from 'lucide-react';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter, DialogClose } from '@/components/ui/dialog';
 import { ScrollArea } from '@/components/ui/scroll-area';
-import { Textarea } from '@/components/ui/textarea';
-import { useState, useEffect, useRef } from 'react';
+// Textarea import removed as it's no longer directly used in this component (comment input is a basic input)
+import { useState, useEffect } from 'react';
 import { cn, formatCount } from '@/lib/utils';
 import { auth } from '@/lib/firebase'; 
 import type { User as FirebaseUser } from 'firebase/auth'; 
@@ -180,7 +180,6 @@ export default function PostCard({ post: initialPost }: PostCardProps) {
         console.log("Started recording dialog voice note (simulated)");
     } else {
         console.log("Stopped recording dialog voice note, 'posted' (simulated)");
-        // Simulate adding a voice note
         const newMockVoiceNote: VoiceNote = {
             id: `vn-${post.id}-${(post.voiceNotes?.length || 0) + 1}`,
             author: currentUser ? { 
@@ -191,7 +190,7 @@ export default function PostCard({ post: initialPost }: PostCardProps) {
                 dataAiHint: "profile current user"
              } : {id:'unknown', name:'Unknown', username:'unknown'},
             url: 'mock_recorded_vn.mp3',
-            duration: '0:15', // Mock duration
+            duration: '0:15', 
             timestamp: new Date().toISOString(),
             likesCount: 0,
             isLiked: false
@@ -281,7 +280,7 @@ export default function PostCard({ post: initialPost }: PostCardProps) {
           >
             <Heart className={cn('h-[26px] w-[26px]', isLiked ? 'fill-current' : 'group-hover:fill-pink-500/20 dark:group-hover:fill-pink-500/30')} />
             {likesCount > 0 && (
-              <span className={cn("text-sm font-medium", isLiked ? "" : "group-hover:text-pink-600 dark:group-hover:text-pink-500")}>
+              <span className={cn("text-sm font-medium ml-0.5", isLiked ? "" : "group-hover:text-pink-600 dark:group-hover:text-pink-500")}>
                 {formatCount(likesCount)}
               </span>
             )}
@@ -301,7 +300,7 @@ export default function PostCard({ post: initialPost }: PostCardProps) {
           >
             <MessageCircle className="h-[26px] w-[26px] group-hover:fill-primary/20" />
             {typeof post.commentsCount === 'number' && post.commentsCount > 0 && (
-                <span className="text-sm font-medium">
+                <span className="text-sm font-medium ml-0.5">
                     {formatCount(post.commentsCount)}
                 </span>
             )}
@@ -318,28 +317,12 @@ export default function PostCard({ post: initialPost }: PostCardProps) {
           >
             <Mic className={cn('h-[26px] w-[26px] group-hover:fill-primary/20', isRecordingTextComment ? "text-primary fill-primary/20" : "")} />
              {(post.voiceNotesCount || (post.voiceNotes && post.voiceNotes.length > 0)) && (
-                <span className="text-sm font-medium">
+                <span className="text-sm font-medium ml-0.5">
                     {formatCount(post.voiceNotesCount || post.voiceNotes?.length || 0)}
                 </span>
             )}
             <span className="sr-only">Voice Notes</span>
           </Button>
-
-           <div
-            className={cn(
-                "flex items-center px-2.5 py-1.5 h-auto rounded-full group gap-px",
-                "bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700",
-                "text-muted-foreground"
-            )}
-          >
-              <BarChart2 className="h-[26px] w-[26px]" strokeWidth={1.5}/>
-            {typeof post.viewsCount === 'number' && post.viewsCount > 0 && (
-                <span className="text-sm font-medium">
-                    {formatCount(post.viewsCount)}
-                </span>
-            )}
-            <span className="sr-only">{formatCount(post.viewsCount || 0)} views</span>
-          </div>
           
           <Button 
             onClick={handleShare} 
@@ -351,7 +334,7 @@ export default function PostCard({ post: initialPost }: PostCardProps) {
           >
             <Send className="h-[26px] w-[26px] group-hover:fill-primary/20" />
             {post.shareCount && post.shareCount > 0 && (
-                <span className="text-sm font-medium">
+                <span className="text-sm font-medium ml-0.5">
                     {formatCount(post.shareCount)}
                 </span>
             )}
@@ -373,8 +356,15 @@ export default function PostCard({ post: initialPost }: PostCardProps) {
           </Button>
         </div>
         
+        {typeof post.viewsCount === 'number' && post.viewsCount > 0 && (
+            <div className="mt-2 flex items-center text-sm text-muted-foreground gap-1">
+                <BarChart2 className="h-5 w-5" strokeWidth={1.5} />
+                <span>{formatCount(post.viewsCount)} views</span>
+            </div>
+        )}
+
         {post.commentsCount > 0 && (
-           <Link href={`/post/${post.id}/comments`} className="text-sm text-muted-foreground block hover:underline">
+           <Link href={`/post/${post.id}/comments`} className="text-sm text-muted-foreground block hover:underline mt-1">
                 View all {formatCount(post.commentsCount)} comment{post.commentsCount !== 1 ? 's' : ''}
            </Link>
         )}
@@ -493,9 +483,9 @@ export default function PostCard({ post: initialPost }: PostCardProps) {
                 0%, 100% { transform: scaleY(0.4); opacity: 0.7; }
                 50% { transform: scaleY(1); opacity: 1; }
               }
-              .animate-pulseWave span:not(.animate-none) { /* Ensure text doesn't animate */
+              .animate-pulseWave span:not(.animate-none) { 
                 animation: pulseWave 1.2s infinite ease-in-out;
-                display: inline-block; /* Necessary for transform */
+                display: inline-block; 
               }
               .animate-pulseWave span:nth-child(1) { animation-delay: -0.4s; }
               .animate-pulseWave span:nth-child(2) { animation-delay: -0.2s; }
@@ -515,3 +505,4 @@ export default function PostCard({ post: initialPost }: PostCardProps) {
     </Card>
   );
 }
+
