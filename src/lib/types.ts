@@ -26,7 +26,6 @@ export interface VoiceNote {
   timestamp: string; // ISO string
   likesCount: number;
   isLiked?: boolean; // For client-side like state
-  // replies?: Comment[]; // Future: for replies to voice notes
 }
 
 export interface Post {
@@ -36,20 +35,20 @@ export interface Post {
   imageUrl?: string | null;
   videoUrl?: string | null; // Future use
   
-  // Voice note properties on the post itself (summary or primary voice note)
   voiceNoteUrl?: string | null; 
   voiceNoteDuration?: string | null; 
 
-  voiceNotes?: VoiceNote[]; // Array of distinct voice notes attached as comments/replies
-  voiceNotesCount?: number; // Denormalized count of voice notes
+  voiceNotes?: VoiceNote[]; 
+  voiceNotesCount?: number; 
 
   likesCount: number;
   commentsCount: number;
   viewsCount?: number;
-  shareCount?: number; // For share icon count
-  timestamp: any; // Firestore Timestamp, will be Date or string on client
-  isLiked?: boolean; // For like button state
-  dataAiHint?: string; // For placeholder images
+  shareCount?: number;
+  savesCount?: number; // Added for save icon count
+  timestamp: any; 
+  isLiked?: boolean; 
+  dataAiHint?: string; 
 }
 
 export interface Comment {
@@ -59,7 +58,7 @@ export interface Comment {
   timestamp: string;
 }
 
-export interface Story { // Can be used for Status as well
+export interface Story { 
   id: string;
   user: User;
   imageUrl: string;
@@ -79,13 +78,12 @@ export interface Chat {
 export interface Message {
   id:string;
   chatId: string;
-  sender: User; // or 'currentUser' | 'partner'
+  sender: User; 
   text: string;
   timestamp: string;
   isRead?: boolean;
 }
 
-// For mock data, user on AuthForm and Upload page
 export const mockCurrentUser: User = {
   id: 'user-current',
   name: 'Alex Johnson',

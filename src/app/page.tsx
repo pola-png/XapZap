@@ -48,6 +48,7 @@ const initialMockPosts: Post[] = [
     commentsCount: 12,
     viewsCount: 10520,
     shareCount: 55,
+    savesCount: 22,
     voiceNotesCount: 3,
     voiceNotes: generateMockVoiceNotes('post1', 3),
     timestamp: new Date(Date.now() - 3600000 * 2).toISOString(),
@@ -63,6 +64,7 @@ const initialMockPosts: Post[] = [
     commentsCount: 250,
     viewsCount: 24800,
     shareCount: 120,
+    savesCount: 105,
     voiceNotesCount: 0,
     voiceNotes: [],
     timestamp: new Date(Date.now() - 3600000 * 5).toISOString(),
@@ -78,6 +80,7 @@ const initialMockPosts: Post[] = [
     commentsCount: 8,
     viewsCount: 870,
     shareCount: 15,
+    savesCount: 5,
     voiceNotesCount: 5,
     voiceNotes: generateMockVoiceNotes('post3', 5),
     timestamp: new Date(Date.now() - 3600000 * 24).toISOString(),
@@ -93,6 +96,7 @@ const initialMockPosts: Post[] = [
     commentsCount: 15,
     viewsCount: 15000,
     shareCount: 70,
+    savesCount: 30,
     timestamp: new Date(Date.now() - 3600000 * 48).toISOString(),
     isLiked: true,
   },
@@ -106,6 +110,7 @@ const initialMockPosts: Post[] = [
     commentsCount: 7,
     viewsCount: 550,
     shareCount: 5,
+    savesCount: 2,
     voiceNotesCount: 2,
     voiceNotes: generateMockVoiceNotes('post5-voicenote', 2),
     timestamp: new Date(Date.now() - 3600000 * 3).toISOString(),
@@ -123,6 +128,7 @@ const initialMockPosts: Post[] = [
     commentsCount: 11,
     viewsCount: 980,
     shareCount: 18,
+    savesCount: 12,
     timestamp: new Date(Date.now() - 3600000 * 8).toISOString(),
     isLiked: true,
   },
@@ -167,6 +173,7 @@ export default function HomePage() {
             commentsCount: newPost.commentsCount || 0,
             viewsCount: newPost.viewsCount || 0,
             shareCount: newPost.shareCount || 0,
+            savesCount: newPost.savesCount || 0,
             voiceNotesCount: newPost.voiceNotesCount || 0,
             voiceNotes: newPost.voiceNotes || [],
           };
@@ -198,7 +205,7 @@ export default function HomePage() {
           </div>
         </header>
         <div className="flex-grow flex justify-center">
-          <div className="w-full max-w-xl flex flex-col h-full">
+          <div className="w-full max-w-xl flex flex-col h-full"> {/* Centered feed with max-width */}
             <Tabs defaultValue="foryou" className="w-full flex flex-col flex-grow">
               <div className="p-3 border-b bg-background">
                 <TabsList className="grid w-full grid-cols-2 h-11">
@@ -256,8 +263,8 @@ export default function HomePage() {
           </Button>
         </div>
       </header>
-      <div className="flex-grow flex justify-center">
-        <div className="w-full max-w-xl flex flex-col h-full">
+      <div className="flex-grow flex justify-center"> {/* Centering container */}
+        <div className="w-full max-w-xl flex flex-col h-full"> {/* Max width for the feed */}
           <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full flex flex-col flex-grow">
             <div className="p-3 border-b bg-background">
               <TabsList className="grid w-full grid-cols-2 h-11">
