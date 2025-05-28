@@ -7,7 +7,7 @@ import Link from 'next/link';
 import UserAvatar from '@/components/app/UserAvatar';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardFooter, CardHeader } from '@/components/ui/card';
-import { Heart, MessageCircle, Send, Bookmark, MoreHorizontal, BarChart2, PlayCircle, PauseCircle } from 'lucide-react';
+import { Heart, MessageCircle, Send, Bookmark, MoreHorizontal, BarChart2, PlayCircle, PauseCircle, Mic } from 'lucide-react';
 import { useState, useEffect, useRef } from 'react';
 import { cn } from '@/lib/utils';
 import { auth } from '@/lib/firebase'; 
@@ -30,6 +30,7 @@ export default function PostCard({ post }: PostCardProps) {
 
   // For voice note (visual simulation only)
   const [isVoiceNotePlaying, setIsVoiceNotePlaying] = useState(false);
+  const [isRecordingComment, setIsRecordingComment] = useState(false); // New state for voice comment recording
 
   useEffect(() => {
     const unsubscribe = onAuthStateChanged(auth, (user) => {
@@ -105,6 +106,23 @@ export default function PostCard({ post }: PostCardProps) {
     }
   };
 
+  const handleVoiceCommentRecord = () => {
+    if (!currentUser && !isLoadingAuth) {
+      toast({ 
+        title: "Authentication Required", 
+        description: "Please sign in to record a voice comment.", 
+        variant: "destructive" 
+      });
+      return;
+    }
+    setIsRecordingComment(!isRecordingComment);
+    toast({ 
+        title: isRecordingComment ? "Voice Comment Recording Stopped (Simulated)" : "Voice Comment Recording Started (Simulated)", 
+        description: isRecordingComment ? "Recording would be saved/processed." : "Tap again to stop."
+    });
+    console.log(isRecordingComment ? "Stopping" : "Starting" + " voice comment recording (simulated)");
+  };
+
 
   const commentAuthor: User | null = currentUser ? {
     id: currentUser.uid,
@@ -172,7 +190,7 @@ export default function PostCard({ post }: PostCardProps) {
 
 
       <CardContent className="p-3 sm:p-4">
-        <div className="flex items-center space-x-3 text-muted-foreground mb-2">
+        <div className="flex items-center space-x-2 sm:space-x-3 text-muted-foreground mb-2">
           <Button variant="ghost" size="icon" onClick={handleLike} className="p-1 h-auto -ml-2">
             <Heart className={cn('h-6 w-6', isLiked ? 'fill-red-500 text-red-500' : '')} />
             <span className="sr-only">Like</span>
@@ -180,6 +198,10 @@ export default function PostCard({ post }: PostCardProps) {
           <Button variant="ghost" size="icon" className="p-1 h-auto" onClick={handleCommentInputFocus}>
             <MessageCircle className="h-6 w-6" />
             <span className="sr-only">Comment</span>
+          </Button>
+          <Button variant="ghost" size="icon" onClick={handleVoiceCommentRecord} className={cn("p-1 h-auto", isRecordingComment ? "text-primary" : "")}>
+            <Mic className={cn('h-6 w-6', isRecordingComment ? "fill-primary" : "")} />
+            <span className="sr-only">Record Voice Comment</span>
           </Button>
           <Button variant="ghost" size="icon" className="p-1 h-auto">
             <Send className="h-6 w-6" />
@@ -218,19 +240,19 @@ export default function PostCard({ post }: PostCardProps) {
         {!currentUser && <div className="h-8 w-8 rounded-full bg-muted mr-2 flex-shrink-0"></div>}
         <input
           type="text"
-          placeholder={currentUser ? "Add a comment..." : "Sign in to comment..."}
+          placeholder={currentUser ? (isRecordingComment ? "Recording voice comment..." : "Add a comment...") : "Sign in to comment..."}
           className="flex-grow bg-transparent text-sm outline-none placeholder-muted-foreground border-none focus:ring-0"
           value={commentText}
           onChange={handleCommentInputChange}
           onFocus={handleCommentInputFocus}
-          disabled={isLoadingAuth || !currentUser}
+          disabled={isLoadingAuth || !currentUser || isRecordingComment}
         />
         <Button 
           variant="ghost" 
           size="sm" 
           className="text-primary font-semibold ml-2" 
           onClick={handleCommentSubmit}
-          disabled={isLoadingAuth || !currentUser || !commentText.trim()}
+          disabled={isLoadingAuth || !currentUser || !commentText.trim() || isRecordingComment}
         >
           Post
         </Button>
@@ -238,3 +260,4 @@ export default function PostCard({ post }: PostCardProps) {
     </Card>
   );
 }
+
