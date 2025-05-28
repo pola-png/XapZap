@@ -5,6 +5,8 @@ export interface User {
   id: string;
   name?: string | null;
   username?: string | null;
+  email?: string | null; // Added email to user profile data
+  phoneNumber?: string | null; // Added phone number
   avatarUrl?: string | null;
   dataAiHint?: string; // For placeholder images on avatars
   bio?: string | null;
@@ -13,6 +15,7 @@ export interface User {
   followingCount?: number;
   isCurrentUser?: boolean; // To distinguish the logged-in user
   isFollowing?: boolean; // For follow/unfollow buttons
+  createdAt?: any; // For Firestore serverTimestamp, will be Date object on client
 }
 
 export interface Post {

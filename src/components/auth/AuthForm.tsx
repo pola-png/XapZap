@@ -1,18 +1,19 @@
 
 'use client';
 
-// import * as z from 'zod'; // Zod removed
-// import { zodResolver } from '@hookform/resolvers/zod'; // Zod removed
+import * as z from 'zod';
+import { zodResolver } from '@hookform/resolvers/zod';
 import { useForm } from 'react-hook-form';
-import { useRouter } from 'next/navigation';
+import { useRouter, useSearchParams } from 'next/navigation';
 import { useEffect, useState } from 'react';
-
-// Firebase auth imports removed
-// import { auth } from '@/lib/firebase'; 
-// import { 
-//   createUserWithEmailAndPassword, 
-//   signInWithEmailAndPassword,
-// } from "firebase/auth";
+import { auth, db } from '@/lib/firebase'; // Import db
+import { 
+  createUserWithEmailAndPassword, 
+  signInWithEmailAndPassword,
+  sendPasswordResetEmail,
+  updateProfile
+} from "firebase/auth";
+import { doc, setDoc, serverTimestamp } from "firebase/firestore"; // Import Firestore functions
 
 import { Button } from '@/components/ui/button';
 import {
@@ -26,31 +27,22 @@ import {
 import { Input } from '@/components/ui/input';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
-import { AlertTriangle, Eye, EyeOff, Loader2 } from "lucide-react";
+import { AlertTriangle, Eye, EyeOff, Loader2, CheckCircle2 } from "lucide-react";
 
-// Zod schemas removed
-// const signInSchema = z.object({
-//   email: z.string().email({ message: 'Invalid email address.' }),
-//   password: z.string().min(6, { message: 'Password must be at least 6 characters.' }),
-// });
+const signInSchema = z.object({
+  email: z.string().email({ message: 'Invalid email address.' }),
+  password: z.string().min(1, { message: 'Password is required.' }), // Min 1 for any password
+});
 
-// const signUpSchemaInternal = z.object({
-//   name: z.string().min(1, { message: 'Name is required.' }),
-//   email: z.string().email({ message: 'Invalid email address.' }),
-//   password: z.string().min(6, { message: 'Password must be at least 6 characters.' }),
-//   countryCode: z.string().min(1, { message: 'Country code is required.' }),
-//   localPhoneNumber: z.string().min(7, { message: 'Phone number must be at least 7 digits.' }),
-// });
+const signUpSchema = z.object({
+  name: z.string().min(1, { message: 'Name is required.' }).max(50, { message: 'Name cannot exceed 50 characters.' }),
+  email: z.string().email({ message: 'Invalid email address.' }),
+  password: z.string().min(6, { message: 'Password must be at least 6 characters.' }),
+  countryCode: z.string().min(1, { message: 'Country code is required.' }).regex(/^\+\d{1,3}$/, { message: 'Invalid country code format (e.g., +1, +44)'}),
+  localPhoneNumber: z.string().min(7, { message: 'Phone number must be at least 7 digits.' }).max(15, {message: 'Phone number too long.'}).regex(/^\d+$/, {message: "Phone number must contain only digits."}),
+});
 
-// const signUpSchemaForm = signUpSchemaInternal;
-
-type AuthFormValues = {
-  name?: string;
-  email: string;
-  password: string;
-  countryCode?: string;
-  localPhoneNumber?: string;
-};
+type AuthFormValues = z.infer<typeof signInSchema> | z.infer<typeof signUpSchema>;
 
 type AuthFormProps = {
   mode: 'signin' | 'signup';
@@ -58,17 +50,19 @@ type AuthFormProps = {
 
 export default function AuthForm({ mode }: AuthFormProps) {
   const router = useRouter();
+  const searchParams = useSearchParams();
   const [isLoading, setIsLoading] = useState(false);
   const [isDetectingCountryCode, setIsDetectingCountryCode] = useState(false);
   const [detectedCountryCode, setDetectedCountryCode] = useState('');
   const [formError, setFormError] = useState<string | null>(null);
+  const [formSuccess, setFormSuccess] = useState<string | null>(null);
   const [showPassword, setShowPassword] = useState(false);
 
   const isSignUp = mode === 'signup';
-  // const schema = isSignUp ? signUpSchemaForm : signInSchema; // Schema removed
+  const schema = isSignUp ? signUpSchema : signInSchema;
 
   const form = useForm<AuthFormValues>({
-    // resolver: zodResolver(schema), // Resolver removed
+    resolver: zodResolver(schema),
     defaultValues: isSignUp
       ? { name: '', email: '', password: '', countryCode: '', localPhoneNumber: '' }
       : { email: '', password: '' },
@@ -77,37 +71,104 @@ export default function AuthForm({ mode }: AuthFormProps) {
   useEffect(() => {
     if (isSignUp) {
       setIsDetectingCountryCode(true);
-      // Simulating country code detection without actual fetch
-      setTimeout(() => {
-        const mockCode = '+1'; // Mock detected code
-        setDetectedCountryCode(mockCode);
-        form.setValue('countryCode', mockCode, { shouldValidate: false }); // No validation
-        setIsDetectingCountryCode(false);
-        console.log("Simulated country code detection:", mockCode);
-      }, 500);
+      fetch('https://ipapi.co/json/')
+        .then(response => response.json())
+        .then(data => {
+          const code = data.country_calling_code || '+1'; // Default to +1 if not found
+          setDetectedCountryCode(code);
+          form.setValue('countryCode', code, { shouldValidate: true });
+          setIsDetectingCountryCode(false);
+        })
+        .catch(error => {
+          console.warn("Country code detection failed:", error);
+          setDetectedCountryCode('+1'); // Fallback
+          form.setValue('countryCode', '+1', { shouldValidate: false }); // Don't validate fallback immediately
+          setIsDetectingCountryCode(false);
+        });
     }
   }, [isSignUp, form]);
 
   const handleFirebaseError = (error: any) => {
-    // This function remains for potential future use if Firebase is re-enabled,
-    // but won't be called with current setup.
-    console.error("Simulated Firebase Auth Error (auth disabled):", error);
-    setFormError('An authentication error would appear here.');
+    console.error("Firebase Auth Error:", error.code, error.message);
+    switch (error.code) {
+      case 'auth/email-already-in-use':
+        setFormError('This email address is already in use. Please use a different email or sign in.');
+        break;
+      case 'auth/invalid-email':
+        setFormError('The email address is not valid. Please check and try again.');
+        break;
+      case 'auth/user-not-found':
+      case 'auth/wrong-password':
+      case 'auth/invalid-credential':
+        setFormError('Invalid email or password. Please try again.');
+        break;
+      case 'auth/weak-password':
+        setFormError('The password is too weak. Please choose a stronger password (at least 6 characters).');
+        break;
+      case 'auth/too-many-requests':
+        setFormError('Access to this account has been temporarily disabled due to many failed login attempts. You can immediately restore it by resetting your password or you can try again later.');
+        break;
+      default:
+        setFormError('An unexpected error occurred. Please try again.');
+    }
   };
 
   async function onSubmit(values: AuthFormValues) {
     setIsLoading(true);
     setFormError(null);
-    
-    console.log("Form submitted with values (authentication disabled):", values);
-    await new Promise(resolve => setTimeout(resolve, 500)); // Simulate async operation
+    setFormSuccess(null);
 
-    if (mode === 'signup') {
-      alert(`Sign-up attempt for ${values.name} with email ${values.email} (authentication disabled). Redirecting to home.`);
-      router.push('/'); 
-    } else { 
-      alert(`Sign-in attempt for email ${values.email} (authentication disabled). Redirecting to home.`);
-      router.push('/');
+    const typedValues = values as any; // To access properties dynamically based on mode
+
+    if (isSignUp) {
+      try {
+        const { name, email, password, countryCode, localPhoneNumber } = values as z.infer<typeof signUpSchema>;
+        const userCredential = await createUserWithEmailAndPassword(auth, email, password);
+        const user = userCredential.user;
+
+        // Update Firebase Auth profile
+        await updateProfile(user, { displayName: name });
+        
+        // Create user document in Firestore
+        const fullPhoneNumber = `${countryCode}${localPhoneNumber}`;
+        const userDocRef = doc(db, "users", user.uid);
+
+        await setDoc(userDocRef, {
+          uid: user.uid,
+          email: user.email,
+          name: name,
+          username: email.split('@')[0] + Math.floor(Math.random() * 1000), // Basic unique username
+          phoneNumber: fullPhoneNumber,
+          avatarUrl: "", // Initialize or use a default placeholder
+          bio: "",
+          postsCount: 0,
+          followersCount: 0,
+          followingCount: 0,
+          createdAt: serverTimestamp(),
+        });
+
+        setFormSuccess(`Account created for ${name}! A confirmation email would typically be sent. Redirecting to home...`);
+        // Simulate sending welcome email
+        console.log(`Simulated: Welcome email sent to ${email}`);
+        
+        const redirectPath = searchParams.get('redirect') || '/';
+        router.push(redirectPath);
+
+      } catch (error: any) {
+        handleFirebaseError(error);
+      }
+    } else { // Sign In
+      try {
+        const { email, password } = values as z.infer<typeof signInSchema>;
+        await signInWithEmailAndPassword(auth, email, password);
+        setFormSuccess('Sign in successful! Redirecting...');
+        
+        const redirectPath = searchParams.get('redirect') || '/';
+        router.push(redirectPath);
+
+      } catch (error: any) {
+        handleFirebaseError(error);
+      }
     }
     setIsLoading(false);
   }
@@ -138,8 +199,15 @@ export default function AuthForm({ mode }: AuthFormProps) {
             {formError && (
               <Alert variant="destructive">
                 <AlertTriangle className="h-4 w-4" />
-                <AlertTitle>Error</AlertTitle>
+                <AlertTitle>Authentication Error</AlertTitle>
                 <AlertDescription>{formError}</AlertDescription>
+              </Alert>
+            )}
+            {formSuccess && (
+              <Alert variant="default" className="border-green-500 text-green-700 dark:border-green-600 dark:text-green-400 [&>svg]:text-green-500 dark:[&>svg]:text-green-600">
+                <CheckCircle2 className="h-4 w-4" />
+                <AlertTitle>Success</AlertTitle>
+                <AlertDescription>{formSuccess}</AlertDescription>
               </Alert>
             )}
             {isSignUp && (
@@ -152,7 +220,7 @@ export default function AuthForm({ mode }: AuthFormProps) {
                     <FormControl>
                       <Input placeholder="Your Name" {...field} disabled={isLoading} className="h-11"/>
                     </FormControl>
-                    {/* <FormMessage /> */} {/* Validation messages removed */}
+                    <FormMessage />
                   </FormItem>
                 )}
               />
@@ -166,7 +234,7 @@ export default function AuthForm({ mode }: AuthFormProps) {
                   <FormControl>
                     <Input type="email" placeholder="you@example.com" {...field} disabled={isLoading} className="h-11"/>
                   </FormControl>
-                  {/* <FormMessage /> */}
+                  <FormMessage />
                 </FormItem>
               )}
             />
@@ -198,7 +266,7 @@ export default function AuthForm({ mode }: AuthFormProps) {
                       </Button>
                     </div>
                   </FormControl>
-                  {/* <FormMessage /> */}
+                  <FormMessage />
                 </FormItem>
               )}
             />
@@ -211,7 +279,7 @@ export default function AuthForm({ mode }: AuthFormProps) {
                       control={form.control}
                       name="countryCode"
                       render={({ field }) => (
-                        <FormItem className="w-20">
+                        <FormItem className="w-20"> {/* Adjusted width */}
                           <FormControl>
                             <Input 
                               placeholder="+1" 
@@ -221,6 +289,7 @@ export default function AuthForm({ mode }: AuthFormProps) {
                               className="h-11"
                             />
                           </FormControl>
+                           <FormMessage />
                         </FormItem>
                       )}
                     />
@@ -232,13 +301,11 @@ export default function AuthForm({ mode }: AuthFormProps) {
                           <FormControl>
                             <Input type="tel" placeholder="Your phone number" {...field} disabled={isLoading} className="h-11"/>
                           </FormControl>
+                           <FormMessage />
                         </FormItem>
                       )}
                     />
                   </div>
-                   {/* <FormMessage>
-                    { (form.formState.errors.countryCode?.message as string) || (form.formState.errors.localPhoneNumber?.message as string) }
-                  </FormMessage> */}
                 </FormItem>
               </>
             )}
@@ -258,7 +325,11 @@ export default function AuthForm({ mode }: AuthFormProps) {
               </div>
             )}
 
-            <Button type="submit" className="w-full h-11" disabled={isLoading || (isSignUp && isDetectingCountryCode && !form.getValues('countryCode'))}>
+            <Button 
+              type="submit" 
+              className="w-full h-11" 
+              disabled={isLoading || (isSignUp && isDetectingCountryCode && !form.getValues('countryCode'))}
+            >
               {isLoading ? (
                 <>
                  <Loader2 className="mr-2 h-4 w-4 animate-spin" />
