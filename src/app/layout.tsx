@@ -1,11 +1,14 @@
 
 import type { Metadata } from 'next';
-// import { Inter } from 'next/font/google'; // Keep custom fonts commented for now
+import { Inter } from 'next/font/google';
 import './globals.css';
 import { Toaster } from "@/components/ui/toaster";
 import BottomNavigation from '@/components/app/BottomNavigation';
 
-// const inter = Inter({ subsets: ['latin'] }); // Keep custom fonts commented for now
+const inter = Inter({ 
+  subsets: ['latin'],
+  variable: '--font-inter',
+});
 
 export const metadata: Metadata = {
   title: 'XapZap',
@@ -18,9 +21,8 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="en" suppressHydrationWarning>
+    <html lang="en" suppressHydrationWarning className={`${inter.variable} font-sans`}>
       <head />
-      {/* <body className={inter.className}> */}
       <body>
         <div className="min-h-screen flex flex-col">
           <main className="flex-grow pb-16"> {/* Add margin-bottom to avoid overlap with BottomNav */}

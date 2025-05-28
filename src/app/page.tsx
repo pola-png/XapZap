@@ -7,9 +7,10 @@ import PostCard from '@/components/app/PostCard';
 import { Button } from '@/components/ui/button';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { Skeleton } from '@/components/ui/skeleton';
-import { PlusCircle, Search, Bell, Users } from 'lucide-react';
+import { PlusCircle, Search, Bell, Users, TrendingUp, Sparkles } from 'lucide-react';
 import Link from 'next/link';
 import { mockCurrentUser } from '@/lib/types'; // For new post author
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 
 // Initial mock posts data
 const initialMockPosts: Post[] = [
@@ -93,6 +94,7 @@ const initialMockPosts: Post[] = [
 export default function HomePage() {
   const [posts, setPosts] = useState<Post[]>([]);
   const [isLoading, setIsLoading] = useState(true);
+  const [activeTab, setActiveTab] = useState('foryou');
 
   useEffect(() => {
     // Simulate fetching posts
@@ -103,7 +105,6 @@ export default function HomePage() {
       if (newPostJson) {
         try {
           const newPost: Post = JSON.parse(newPostJson);
-          // Ensure new post has an author, even if it's a default mock
           const postAuthor = newPost.author || mockCurrentUser;
           
           const postWithCorrectAuthor: Post = {
@@ -123,7 +124,7 @@ export default function HomePage() {
       }
       setPosts(currentPosts);
       setIsLoading(false);
-    }, 500); // Simulate network delay
+    }, 500); 
 
     return () => clearTimeout(timer);
   }, []);
@@ -142,6 +143,18 @@ export default function HomePage() {
             </Button>
           </div>
         </header>
+        <div className="p-3 border-b sticky top-[61px] bg-background/95 backdrop-blur-sm z-10"> {/* Adjust top based on header height */}
+            <Tabs defaultValue="foryou" className="w-full">
+              <TabsList className="grid w-full grid-cols-2 h-11">
+                <TabsTrigger value="foryou" className="h-full text-sm">
+                  <Sparkles className="mr-2 h-4 w-4" /> For You
+                </TabsTrigger>
+                <TabsTrigger value="trending" className="h-full text-sm">
+                  <TrendingUp className="mr-2 h-4 w-4" /> Trending
+                </TabsTrigger>
+              </TabsList>
+            </Tabs>
+          </div>
         <ScrollArea className="flex-1">
           <div className="divide-y divide-border">
             {[1, 2, 3].map((i) => (
@@ -154,7 +167,7 @@ export default function HomePage() {
                   </div>
                 </div>
                 <Skeleton className="h-4 w-full rounded bg-muted" /> {/* Placeholder for caption */}
-                <Skeleton className="h-64 w-full rounded-md bg-muted" /> {/* Placeholder for image/voicenote */}
+                <Skeleton className="min-h-[200px] w-full rounded-md bg-muted" /> {/* Placeholder for image/voicenote */}
                 <div className="flex items-center space-x-4">
                     <Skeleton className="h-4 w-16 rounded bg-muted" />
                     <Skeleton className="h-4 w-16 rounded bg-muted" />
@@ -169,7 +182,7 @@ export default function HomePage() {
   }
   
   return (
-    <div className="flex flex-col h-screen"> {/* Removed pb-16 as RootLayout handles flex and main has pb-16 */}
+    <div className="flex flex-col h-screen">
       <header className="flex items-center justify-between p-3 border-b sticky top-0 bg-background/95 backdrop-blur-sm z-10">
         <h1 className="text-xl font-bold text-primary">XapZap</h1>
         <div className="flex items-center space-x-1">
@@ -182,28 +195,61 @@ export default function HomePage() {
         </div>
       </header>
 
+      <div className="p-3 border-b sticky top-[61px] bg-background/95 backdrop-blur-sm z-10"> {/* Adjust top based on header height */}
+        <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
+          <TabsList className="grid w-full grid-cols-2 h-11">
+            <TabsTrigger value="foryou" className="h-full text-sm data-[state=active]:text-primary data-[state=active]:font-semibold">
+              <Sparkles className="mr-2 h-4 w-4" /> For You
+            </TabsTrigger>
+            <TabsTrigger value="trending" className="h-full text-sm data-[state=active]:text-primary data-[state=active]:font-semibold">
+              <TrendingUp className="mr-2 h-4 w-4" /> Trending
+            </TabsTrigger>
+          </TabsList>
+        </Tabs>
+      </div>
+
       <ScrollArea className="flex-1 bg-slate-50 dark:bg-zinc-900/50">
-        {posts.length > 0 ? (
-          <div className="divide-y divide-border">
-            {posts.map((post) => (
-              <PostCard key={post.id} post={post} />
-            ))}
-          </div>
-        ) : (
-          <div className="flex flex-col items-center justify-center h-[calc(100vh-180px)] text-center p-6">
-            <Users className="h-16 w-16 text-muted-foreground/50 mb-4" />
-            <h3 className="text-xl font-semibold">Welcome to XapZap!</h3>
-            <p className="text-muted-foreground mt-2 mb-6">
-              It's a bit quiet here. Why not create the first post?
-            </p>
-            <Button asChild>
-              <Link href="/upload">
-                <PlusCircle className="mr-2 h-5 w-5" />
-                Create Post
-              </Link>
-            </Button>
-          </div>
-        )}
+        <TabsContent value="foryou">
+          {posts.length > 0 ? (
+            <div className="divide-y divide-border">
+              {posts.map((post) => (
+                <PostCard key={post.id} post={post} />
+              ))}
+            </div>
+          ) : (
+            <div className="flex flex-col items-center justify-center h-[calc(100vh-240px)] text-center p-6">
+              <Users className="h-16 w-16 text-muted-foreground/50 mb-4" />
+              <h3 className="text-xl font-semibold">Welcome to XapZap!</h3>
+              <p className="text-muted-foreground mt-2 mb-6">
+                It's a bit quiet here. Why not create the first post?
+              </p>
+              <Button asChild>
+                <Link href="/upload">
+                  <PlusCircle className="mr-2 h-5 w-5" />
+                  Create Post
+                </Link>
+              </Button>
+            </div>
+          )}
+        </TabsContent>
+        <TabsContent value="trending">
+           {/* For now, trending shows the same posts. Actual trending logic is backend. */}
+           {posts.length > 0 ? (
+            <div className="divide-y divide-border">
+              {posts.slice(0,3).reverse().map((post) => ( // Show some variation for demo
+                <PostCard key={`trending-${post.id}`} post={post} />
+              ))}
+            </div>
+          ) : (
+            <div className="flex flex-col items-center justify-center h-[calc(100vh-240px)] text-center p-6">
+              <TrendingUp className="h-16 w-16 text-muted-foreground/50 mb-4" />
+              <h3 className="text-xl font-semibold">No Trending Posts Yet</h3>
+              <p className="text-muted-foreground mt-2 mb-6">
+                Check back later to see what's popular!
+              </p>
+            </div>
+          )}
+        </TabsContent>
       </ScrollArea>
     </div>
   );

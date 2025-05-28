@@ -30,9 +30,8 @@ export default function PostCard({ post }: PostCardProps) {
   const { toast } = useToast();
   const router = useRouter();
 
-  // For voice note (visual simulation only)
   const [isVoiceNotePlaying, setIsVoiceNotePlaying] = useState(false);
-  const [isRecordingComment, setIsRecordingComment] = useState(false); // New state for voice comment recording
+  const [isRecordingComment, setIsRecordingComment] = useState(false);
 
   useEffect(() => {
     const unsubscribe = onAuthStateChanged(auth, (user) => {
@@ -59,24 +58,38 @@ export default function PostCard({ post }: PostCardProps) {
   }, [post.timestamp]);
 
   const handleAuthenticationCheck = (actionDescription: string) => {
-    if (!currentUser && !isLoadingAuth) {
+    if (isLoadingAuth) return false; // Don't allow action if auth state is unknown
+    if (!currentUser) {
       toast({ 
         title: "Authentication Required", 
         description: `Please sign in to ${actionDescription}.`, 
-        variant: "destructive" 
+        variant: "destructive",
+        duration: 3000,
       });
-      router.push('/auth/sign-in'); // Redirect to sign-in page
+      router.push('/auth/sign-in?redirect=' + window.location.pathname);
       return false;
     }
     return true;
   };
 
-
   const handleLike = () => {
     if (!handleAuthenticationCheck("like posts")) return;
     setIsLiked(!isLiked);
     setLikesCount(isLiked ? likesCount - 1 : likesCount + 1);
-    // In a real app, you would also make an API call here
+  };
+
+  const handleShare = () => {
+    if (!handleAuthenticationCheck("share posts")) return;
+    alert("Share action: Sharing options would appear here!");
+    // navigator.share({ title: 'Check out this post!', text: post.caption, url: window.location.href })
+    //   .then(() => console.log('Successful share'))
+    //   .catch((error) => console.log('Error sharing', error));
+  };
+
+  const handleSave = () => {
+    if (!handleAuthenticationCheck("save posts")) return;
+    alert("Save action: Post saved/unsaved!");
+    // Toggle saved state
   };
 
   const handleCommentInputChange = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -89,7 +102,6 @@ export default function PostCard({ post }: PostCardProps) {
     console.log("Comment submitted (simulated):", commentText); 
     setCommentText('');
     toast({ title: "Comment Posted (Simulated)", description: "Your comment has been posted." });
-    // In a real app, you would make an API call here
   };
   
   const handleCommentInputFocus = () => {
@@ -102,10 +114,9 @@ export default function PostCard({ post }: PostCardProps) {
   };
 
   const toggleVoiceNotePlay = () => {
-    setIsVoiceNotePlaying(!isVoiceNotePlaying);
     if (post.voiceNoteUrl) {
-        console.log(isVoiceNotePlaying ? "Pausing" : "Playing" + " voice note (simulated):", post.voiceNoteUrl);
-        // Add actual audio playback logic here if needed
+      setIsVoiceNotePlaying(!isVoiceNotePlaying);
+      console.log(isVoiceNotePlaying ? "Pausing" : "Playing" + " voice note (simulated):", post.voiceNoteUrl);
     }
   };
 
@@ -117,9 +128,7 @@ export default function PostCard({ post }: PostCardProps) {
         description: isRecordingComment ? "Recording would be saved/processed." : "Tap again to stop."
     });
     console.log(isRecordingComment ? "Stopping" : "Starting" + " voice comment recording (simulated)");
-    // Add actual voice recording logic here
   };
-
 
   const commentAuthor: User | null = currentUser ? {
     id: currentUser.uid,
@@ -128,7 +137,6 @@ export default function PostCard({ post }: PostCardProps) {
     avatarUrl: currentUser.photoURL || 'https://placehold.co/100x100.png',
     dataAiHint: 'profile current user'
   } : null;
-
 
   return (
     <Card className="overflow-hidden shadow-none rounded-none border-x-0 border-t-0 bg-background">
@@ -177,7 +185,7 @@ export default function PostCard({ post }: PostCardProps) {
             <div className="flex-1">
               <div className="text-sm font-medium">Voice Note</div>
               <div className="w-full bg-muted-foreground/20 h-1.5 rounded-full mt-1 overflow-hidden">
-                <div className={cn("h-full bg-primary transition-all duration-300", isVoiceNotePlaying ? "w-1/2" : "w-0")}></div>
+                <div className={cn("h-full bg-primary transition-all duration-300", isVoiceNotePlaying ? "w-1/2" : "w-0")}></div> {/* Visual simulation of progress */}
               </div>
             </div>
             {post.voiceNoteDuration && <span className="text-xs text-muted-foreground">{post.voiceNoteDuration}</span>}
@@ -185,9 +193,8 @@ export default function PostCard({ post }: PostCardProps) {
         </div>
       )}
 
-
-      <CardContent className="p-3 sm:p-4">
-        <div className="flex items-center space-x-2 sm:space-x-3 text-muted-foreground mb-2">
+      <CardContent className="p-3 sm:p-4 space-y-2">
+        <div className="flex items-center space-x-2 sm:space-x-3 text-muted-foreground">
           <Button variant="ghost" size="icon" onClick={handleLike} className="p-1 h-auto -ml-2">
             <Heart className={cn('h-6 w-6', isLiked ? 'fill-red-500 text-red-500' : '')} />
             <span className="sr-only">Like</span>
@@ -200,12 +207,12 @@ export default function PostCard({ post }: PostCardProps) {
             <Mic className={cn('h-6 w-6', isRecordingComment ? "fill-primary" : "")} />
             <span className="sr-only">Record Voice Comment</span>
           </Button>
-          <Button variant="ghost" size="icon" className="p-1 h-auto">
+          <Button variant="ghost" size="icon" onClick={handleShare} className="p-1 h-auto">
             <Send className="h-6 w-6" />
             <span className="sr-only">Share</span>
           </Button>
           <div className="flex-grow" />
-          <Button variant="ghost" size="icon" className="p-1 h-auto -mr-2">
+          <Button variant="ghost" size="icon" onClick={handleSave} className="p-1 h-auto -mr-2">
             <Bookmark className="h-6 w-6" />
             <span className="sr-only">Save</span>
           </Button>
@@ -230,11 +237,17 @@ export default function PostCard({ post }: PostCardProps) {
                 </a>
             </Link>
         )}
+         {/* Banner Ad Placeholder */}
+        <div className="mt-3 p-3 bg-muted/40 border border-dashed border-muted-foreground/30 rounded-md text-center text-xs text-muted-foreground">
+            Banner Ad Placeholder
+        </div>
       </CardContent>
       
       <CardFooter className="p-3 sm:p-4 pt-0 border-t border-transparent group-last:border-b-0">
         {currentUser && commentAuthor && <UserAvatar user={commentAuthor} size="sm" className="mr-2 flex-shrink-0" />}
-        {!currentUser && <div className="h-8 w-8 rounded-full bg-muted mr-2 flex-shrink-0"></div>}
+        {!currentUser && !isLoadingAuth && <div className="h-8 w-8 rounded-full bg-muted mr-2 flex-shrink-0"></div>}
+        {isLoadingAuth && <div className="h-8 w-8 rounded-full bg-muted mr-2 flex-shrink-0 animate-pulse"></div>}
+        
         <input
           type="text"
           placeholder={currentUser ? (isRecordingComment ? "Recording voice comment..." : "Add a comment...") : "Sign in to comment..."}
