@@ -10,8 +10,8 @@ import { Card, CardContent, CardFooter, CardHeader } from '@/components/ui/card'
 import { Heart, MessageCircle, Send, Bookmark, MoreHorizontal } from 'lucide-react';
 import { useState, useEffect } from 'react';
 import { cn } from '@/lib/utils';
-import { auth } from '@/lib/firebase'; // Import Firebase auth
-import type { User as FirebaseUser } from 'firebase/auth'; // Import Firebase User type
+import { auth } from '@/lib/firebase'; 
+import type { User as FirebaseUser } from 'firebase/auth'; 
 import { onAuthStateChanged } from 'firebase/auth';
 import { useToast } from "@/hooks/use-toast";
 
@@ -59,7 +59,6 @@ export default function PostCard({ post }: PostCardProps) {
     }
     setIsLiked(!isLiked);
     setLikesCount(isLiked ? likesCount - 1 : likesCount + 1);
-    // In a real app, API call to update like status would go here
   };
 
   const handleCommentInputChange = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -72,8 +71,7 @@ export default function PostCard({ post }: PostCardProps) {
       return;
     }
     if (!commentText.trim()) return;
-    console.log("Comment submitted:", commentText); // Simulate comment submission
-    // In a real app, API call to submit comment
+    console.log("Comment submitted:", commentText); 
     setCommentText('');
     toast({ title: "Comment Posted (Simulated)", description: "Your comment has been posted." });
   };
@@ -81,12 +79,10 @@ export default function PostCard({ post }: PostCardProps) {
   const handleCommentInputFocus = () => {
     if (!currentUser) {
       toast({ title: "Authentication Required", description: "Please sign in to comment.", variant: "destructive" });
-      (document.activeElement as HTMLElement)?.blur(); // Remove focus
+      (document.activeElement as HTMLElement)?.blur(); 
     }
   };
 
-
-  // Dynamic user prop for UserAvatar in comment section
   const commentAuthor: User | null = currentUser ? {
     id: currentUser.uid,
     name: currentUser.displayName || 'User',
@@ -121,16 +117,17 @@ export default function PostCard({ post }: PostCardProps) {
       )}
 
       {post.imageUrl && (
-        <div className="relative aspect-[4/3] sm:aspect-square w-full bg-muted">
+        <div className="w-full bg-muted"> {/* Container for the image, removed fixed aspect ratio */}
           <Image
             src={post.imageUrl}
             alt={post.caption || 'Post image'}
-            fill
-            sizes="(max-width: 640px) 100vw, 600px"
-            style={{ objectFit: 'cover' }}
+            width={600} // Nominal width for optimization
+            height={400} // Nominal height (maintaining a 4:3 aspect ratio for optimization)
+            sizes="(max-width: 640px) 100vw, 600px" // Adjust as needed for your layout
+            style={{ width: '100%', height: 'auto', objectFit: 'contain' }} // Image scales to full width, height is auto, content is contained
             data-ai-hint={post.dataAiHint}
-            className="sm:rounded-none"
-            priority={post.id === 'post1' || post.id === 'post2'}
+            className="sm:rounded-none" 
+            priority={post.id === 'post1' || post.id === 'post2'} // Example for LCP
           />
         </div>
       )}
