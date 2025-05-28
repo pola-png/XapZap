@@ -260,7 +260,7 @@ export default function PostCard({ post: initialPost }: PostCardProps) {
           >
             <Heart className={cn('h-[26px] w-[26px]', isLiked ? 'fill-current' : 'group-hover:fill-pink-500/20 dark:group-hover:fill-pink-500/30')} />
             {likesCount > 0 && (
-              <span className={cn("text-sm font-medium ml-1", isLiked ? "" : "group-hover:text-pink-600 dark:group-hover:text-pink-500")}>
+              <span className={cn("text-sm font-medium ml-0.5", isLiked ? "" : "group-hover:text-pink-600 dark:group-hover:text-pink-500")}>
                 {formatCount(likesCount)}
               </span>
             )}
@@ -280,7 +280,7 @@ export default function PostCard({ post: initialPost }: PostCardProps) {
           >
             <MessageCircle className="h-[26px] w-[26px] group-hover:fill-primary/20" />
             {typeof post.commentsCount === 'number' && post.commentsCount > 0 && (
-                <span className="text-sm font-medium ml-1">
+                <span className="text-sm font-medium ml-0.5">
                     {formatCount(post.commentsCount)}
                 </span>
             )}
@@ -297,24 +297,28 @@ export default function PostCard({ post: initialPost }: PostCardProps) {
           >
             <Mic className={cn('h-[26px] w-[26px] group-hover:fill-primary/20', isRecordingTextComment ? "text-primary fill-primary/20" : "")} />
              {(post.voiceNotesCount || (post.voiceNotes && post.voiceNotes.length > 0)) && (
-                <span className="text-sm font-medium ml-1">
+                <span className="text-sm font-medium ml-0.5">
                     {formatCount(post.voiceNotesCount || post.voiceNotes?.length || 0)}
                 </span>
             )}
             <span className="sr-only">Voice Notes</span>
           </Button>
 
-          {typeof post.viewsCount === 'number' && post.viewsCount > 0 && (
-            <div className={cn(
-                "flex items-center text-muted-foreground px-2.5 py-1.5 h-auto text-sm rounded-full",
-                "bg-slate-100 dark:bg-slate-800"
-              )}
-            >
-              <BarChart2 className="h-[26px] w-[26px] mr-1" strokeWidth={1.5}/>
-              <span className="font-medium">{formatCount(post.viewsCount)}</span>
-              <span className="sr-only">{formatCount(post.viewsCount)} views</span>
-            </div>
-          )}
+           <Button 
+            className={cn(
+                "flex items-center px-2.5 py-1.5 h-auto rounded-full group",
+                "bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700",
+                "text-muted-foreground hover:text-primary/80 group-hover:text-primary"
+            )}
+          >
+              <BarChart2 className="h-[26px] w-[26px] mr-0.5" strokeWidth={1.5}/>
+            {typeof post.viewsCount === 'number' && post.viewsCount > 0 && (
+                <span className="text-sm font-medium">
+                    {formatCount(post.viewsCount)}
+                </span>
+            )}
+            <span className="sr-only">{formatCount(post.viewsCount || 0)} views</span>
+          </Button>
           
           <Button 
             onClick={handleShare} 
@@ -326,7 +330,7 @@ export default function PostCard({ post: initialPost }: PostCardProps) {
           >
             <Send className="h-[26px] w-[26px] group-hover:fill-primary/20" />
             {post.shareCount && post.shareCount > 0 && (
-                <span className="text-sm font-medium ml-1">
+                <span className="text-sm font-medium ml-0.5">
                     {formatCount(post.shareCount)}
                 </span>
             )}
@@ -349,9 +353,9 @@ export default function PostCard({ post: initialPost }: PostCardProps) {
         </div>
         
         {post.commentsCount > 0 && (
-            <Link href={`/post/${post.id}/comments`} className="text-sm text-muted-foreground block hover:underline">
-                 View all {formatCount(post.commentsCount)} comment{post.commentsCount !== 1 ? 's' : ''}
-            </Link>
+           <Link href={`/post/${post.id}/comments`} className="text-sm text-muted-foreground block hover:underline">
+                View all {formatCount(post.commentsCount)} comment{post.commentsCount !== 1 ? 's' : ''}
+           </Link>
         )}
         <div className="mt-3 p-3 bg-muted/40 border border-dashed border-muted-foreground/30 rounded-md text-center text-xs text-muted-foreground">
             Banner Ad Placeholder
@@ -490,4 +494,3 @@ export default function PostCard({ post: initialPost }: PostCardProps) {
     </Card>
   );
 }
-
