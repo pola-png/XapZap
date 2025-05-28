@@ -1,8 +1,7 @@
-
 'use client';
 
 import { useState, useEffect } from 'react';
-import type { Post, User, VoiceNote } from '@/lib/types';
+import type { Post, User, VoiceNote, Comment } from '@/lib/types';
 import PostCard from '@/components/app/PostCard';
 import { Button } from '@/components/ui/button';
 import { ScrollArea } from '@/components/ui/scroll-area';
@@ -14,6 +13,63 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { auth } from '@/lib/firebase';
 import type { User as FirebaseUser } from 'firebase/auth';
 import { onAuthStateChanged } from 'firebase/auth';
+
+const generateMockComments = (postId: string, baseTimestamp: Date): Comment[] => {
+  const users: User[] = [
+    { id: 'user1', name: 'Alice Wonderland', username: 'alicew', avatarUrl: 'https://placehold.co/100x100.png', dataAiHint: 'woman smiling' },
+    { id: 'user2', name: 'Bob The Builder', username: 'bobuilds', avatarUrl: 'https://placehold.co/100x100.png', dataAiHint: 'man construction' },
+    mockCurrentUser,
+    { id: 'user3', name: 'Charlie Chaplin', username: 'charliec', avatarUrl: 'https://placehold.co/100x100.png', dataAiHint: 'vintage man' },
+  ];
+
+  return [
+    {
+      id: `comment-${postId}-1`,
+      author: users[0],
+      text: "This is a great post! Really insightful.",
+      timestamp: new Date(baseTimestamp.getTime() - 1000 * 60 * 60 * 2).toISOString(), // 2 hours before post
+      likesCount: 15,
+      isLiked: false,
+      replies: [
+        {
+          id: `reply-${postId}-1-1`,
+          author: users[1],
+          text: "I agree, learned a lot!",
+          timestamp: new Date(baseTimestamp.getTime() - 1000 * 60 * 60 * 1.5).toISOString(),
+          likesCount: 5,
+          isLiked: true,
+        },
+        {
+          id: `reply-${postId}-1-2`,
+          author: users[2], // mockCurrentUser
+          text: "Thanks for sharing your thoughts, Bob!",
+          timestamp: new Date(baseTimestamp.getTime() - 1000 * 60 * 60 * 1).toISOString(),
+          likesCount: 2,
+          isLiked: false,
+          replies: [
+            {
+              id: `reply-${postId}-1-2-1`,
+              author: users[1],
+              text: "Anytime, Alex!",
+              timestamp: new Date(baseTimestamp.getTime() - 1000 * 60 * 30).toISOString(),
+              likesCount: 1,
+              isLiked: false,
+            }
+          ]
+        }
+      ]
+    },
+    {
+      id: `comment-${postId}-2`,
+      author: users[3],
+      text: "Could you elaborate on the second point?",
+      timestamp: new Date(baseTimestamp.getTime() - 1000 * 60 * 45).toISOString(), // 45 mins before post
+      likesCount: 8,
+      isLiked: false,
+    }
+  ];
+};
+
 
 const generateMockVoiceNotes = (postId: string, count: number): VoiceNote[] => {
   const users: User[] = [
@@ -45,7 +101,8 @@ const initialMockPosts: Post[] = [
     imageUrl: 'https://placehold.co/600x400.png',
     dataAiHint: 'park landscape',
     likesCount: 1250,
-    commentsCount: 12,
+    comments: generateMockComments('post1', new Date(Date.now() - 3600000 * 2)),
+    commentsCount: 2 + 2 + 1, // 2 top level, 2 replies to first, 1 reply to nested
     viewsCount: 10520,
     shareCount: 55,
     savesCount: 22,
@@ -60,8 +117,9 @@ const initialMockPosts: Post[] = [
     caption: 'Just finished a new project. Feeling accomplished! 🔨 #DIY #construction. This took a lot of effort but the result is fantastic.',
     imageUrl: 'https://placehold.co/600x450.png',
     dataAiHint: 'tools workshop',
-    likesCount: 2300000, // To test 'M'
-    commentsCount: 250,
+    likesCount: 2300000, 
+    comments: generateMockComments('post2', new Date(Date.now() - 3600000 * 5)).slice(0,1), // Fewer comments for this post
+    commentsCount: 1 + 2,
     viewsCount: 24800,
     shareCount: 120,
     savesCount: 105,
@@ -77,7 +135,8 @@ const initialMockPosts: Post[] = [
     imageUrl: 'https://placehold.co/600x400.png',
     dataAiHint: 'coffee book',
     likesCount: 98,
-    commentsCount: 8,
+    comments: [],
+    commentsCount: 0,
     viewsCount: 870,
     shareCount: 15,
     savesCount: 5,
@@ -93,7 +152,8 @@ const initialMockPosts: Post[] = [
     imageUrl: 'https://placehold.co/600x420.png',
     dataAiHint: 'mountain sunset',
     likesCount: 1800,
-    commentsCount: 15,
+    comments: generateMockComments('post4', new Date(Date.now() - 3600000 * 48)),
+    commentsCount: 2+2+1,
     viewsCount: 15000,
     shareCount: 70,
     savesCount: 30,
@@ -107,7 +167,8 @@ const initialMockPosts: Post[] = [
     voiceNoteUrl: 'mock_voice_note.mp3',
     voiceNoteDuration: '0:32',
     likesCount: 75,
-    commentsCount: 7,
+    comments: [],
+    commentsCount: 0,
     viewsCount: 550,
     shareCount: 5,
     savesCount: 2,
@@ -125,7 +186,8 @@ const initialMockPosts: Post[] = [
     voiceNoteUrl: 'mock_voice_note_2.mp3',
     voiceNoteDuration: '1:15',
     likesCount: 92,
-    commentsCount: 11,
+    comments: generateMockComments('post6', new Date(Date.now() - 3600000 * 8)).slice(0,1),
+    commentsCount: 1+2,
     viewsCount: 980,
     shareCount: 18,
     savesCount: 12,
@@ -170,6 +232,7 @@ export default function HomePage() {
             timestamp: newPost.timestamp || new Date().toISOString(),
             dataAiHint: newPost.dataAiHint || (newPost.imageUrl ? 'user uploaded' : 'text post'),
             likesCount: newPost.likesCount || 0,
+            comments: newPost.comments || [],
             commentsCount: newPost.commentsCount || 0,
             viewsCount: newPost.viewsCount || 0,
             shareCount: newPost.shareCount || 0,
@@ -179,7 +242,7 @@ export default function HomePage() {
           };
           currentPosts = [postWithCorrectAuthor, ...currentPosts];
           localStorage.removeItem('newlyCreatedPost');
-        } catch (error) {
+        } catch (error) { // Removed rogue 'M'
           console.error("Error parsing new post from localStorage:", error);
         }
       }
@@ -205,7 +268,7 @@ export default function HomePage() {
           </div>
         </header>
         <div className="flex-grow flex justify-center">
-          <div className="w-full max-w-xl flex flex-col h-full"> {/* Centered feed with max-width */}
+          <div className="w-full max-w-xl flex flex-col h-full">
             <Tabs defaultValue="foryou" className="w-full flex flex-col flex-grow">
               <div className="p-3 border-b bg-background">
                 <TabsList className="grid w-full grid-cols-2 h-11">
@@ -231,7 +294,7 @@ export default function HomePage() {
                       <Skeleton className="h-4 w-full rounded bg-muted" />
                       <Skeleton className="min-h-[200px] w-full rounded-md bg-muted" />
                       <div className="mt-1.5 space-y-2">
-                        <Skeleton className="h-6 w-full rounded bg-muted" />
+                        <Skeleton className="h-8 w-full rounded bg-muted" />
                         <div className="flex items-center space-x-4">
                             <Skeleton className="h-4 w-16 rounded bg-muted" />
                             <Skeleton className="h-4 w-16 rounded bg-muted" />
@@ -263,8 +326,8 @@ export default function HomePage() {
           </Button>
         </div>
       </header>
-      <div className="flex-grow flex justify-center"> {/* Centering container */}
-        <div className="w-full max-w-xl flex flex-col h-full"> {/* Max width for the feed */}
+      <div className="flex-grow flex justify-center"> 
+        <div className="w-full max-w-xl flex flex-col h-full"> 
           <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full flex flex-col flex-grow">
             <div className="p-3 border-b bg-background">
               <TabsList className="grid w-full grid-cols-2 h-11">
@@ -302,10 +365,9 @@ export default function HomePage() {
                 )}
               </TabsContent>
               <TabsContent value="trending">
-                {/* For now, trending shows the same posts, but reversed for a slight difference */}
                 {posts.length > 0 ? (
                   <div className="divide-y divide-border">
-                    {posts.slice(0,3).reverse().map((post) => (
+                    {posts.slice(0,3).reverse().map((post) => ( // Show fewer, reversed posts for "Trending" for now
                       <PostCard key={`trending-${post.id}`} post={post} />
                     ))}
                   </div>

@@ -1,10 +1,9 @@
-
 // Defines the core data structures for the application.
 
 export interface User {
   id: string;
   name?: string | null;
-  username: string; 
+  username: string;
   email?: string | null;
   phoneNumber?: string | null;
   avatarUrl?: string | null;
@@ -28,6 +27,16 @@ export interface VoiceNote {
   isLiked?: boolean; // For client-side like state
 }
 
+export interface Comment {
+  id: string;
+  author: User;
+  text: string;
+  timestamp: string; // ISO string
+  likesCount: number;
+  isLiked?: boolean; // For client-side like state
+  replies?: Comment[]; // For nested replies
+}
+
 export interface Post {
   id: string;
   author: User;
@@ -41,21 +50,16 @@ export interface Post {
   voiceNotes?: VoiceNote[]; 
   voiceNotesCount?: number; 
 
+  comments?: Comment[]; // Array of top-level comments
+  commentsCount: number; // Total number of comments (can be derived or stored)
+
   likesCount: number;
-  commentsCount: number;
   viewsCount?: number;
   shareCount?: number;
-  savesCount?: number; // Added for save icon count
+  savesCount?: number; 
   timestamp: any; 
   isLiked?: boolean; 
   dataAiHint?: string; 
-}
-
-export interface Comment {
-  id: string;
-  author: User;
-  text: string;
-  timestamp: string;
 }
 
 export interface Story { 
