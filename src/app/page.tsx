@@ -9,10 +9,12 @@ import { ScrollArea } from '@/components/ui/scroll-area';
 import { Skeleton } from '@/components/ui/skeleton';
 import { PlusCircle, Search, Bell, Users, TrendingUp, Sparkles } from 'lucide-react';
 import Link from 'next/link';
-import { mockCurrentUser } from '@/lib/types'; // For new post author
+import { mockCurrentUser } from '@/lib/types'; 
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { auth } from '@/lib/firebase';
+import type { User as FirebaseUser } from 'firebase/auth';
+import { onAuthStateChanged } from 'firebase/auth';
 
-// Initial mock posts data
 const initialMockPosts: Post[] = [
   {
     id: 'post1',
@@ -23,7 +25,7 @@ const initialMockPosts: Post[] = [
     likesCount: 125,
     commentsCount: 12,
     viewsCount: 1052,
-    timestamp: new Date(Date.now() - 3600000 * 2).toISOString(), // 2 hours ago
+    timestamp: new Date(Date.now() - 3600000 * 2).toISOString(), 
     isLiked: false,
   },
   {
@@ -35,7 +37,7 @@ const initialMockPosts: Post[] = [
     likesCount: 230,
     commentsCount: 25,
     viewsCount: 2480,
-    timestamp: new Date(Date.now() - 3600000 * 5).toISOString(), // 5 hours ago
+    timestamp: new Date(Date.now() - 3600000 * 5).toISOString(), 
     isLiked: true,
   },
   {
@@ -47,7 +49,7 @@ const initialMockPosts: Post[] = [
     likesCount: 98,
     commentsCount: 8,
     viewsCount: 870,
-    timestamp: new Date(Date.now() - 3600000 * 24).toISOString(), // 1 day ago
+    timestamp: new Date(Date.now() - 3600000 * 24).toISOString(), 
     isLiked: false,
   },
    {
@@ -59,19 +61,19 @@ const initialMockPosts: Post[] = [
     likesCount: 180,
     commentsCount: 15,
     viewsCount: 1500,
-    timestamp: new Date(Date.now() - 3600000 * 48).toISOString(), // 2 days ago
+    timestamp: new Date(Date.now() - 3600000 * 48).toISOString(), 
     isLiked: true,
   },
   {
     id: 'post5-voicenote',
     author: { id: 'user1', name: 'Alice Wonderland', username: 'alicew', avatarUrl: 'https://placehold.co/100x100.png', dataAiHint: 'woman smiling' },
     caption: 'Quick update thought! Let me know what you think.',
-    voiceNoteUrl: 'mock_voice_note.mp3', // Placeholder URL
+    voiceNoteUrl: 'mock_voice_note.mp3', 
     voiceNoteDuration: '0:32',
     likesCount: 75,
     commentsCount: 7,
     viewsCount: 550,
-    timestamp: new Date(Date.now() - 3600000 * 3).toISOString(), // 3 hours ago
+    timestamp: new Date(Date.now() - 3600000 * 3).toISOString(), 
     isLiked: false,
   },
   {
@@ -80,12 +82,12 @@ const initialMockPosts: Post[] = [
     caption: 'Explaining this blueprint. Check out the image and listen to my thoughts.',
     imageUrl: 'https://placehold.co/600x300.png',
     dataAiHint: 'blueprint technical',
-    voiceNoteUrl: 'mock_voice_note_2.mp3', // Placeholder URL
+    voiceNoteUrl: 'mock_voice_note_2.mp3', 
     voiceNoteDuration: '1:15',
     likesCount: 92,
     commentsCount: 11,
     viewsCount: 980,
-    timestamp: new Date(Date.now() - 3600000 * 8).toISOString(), // 8 hours ago
+    timestamp: new Date(Date.now() - 3600000 * 8).toISOString(), 
     isLiked: true,
   },
 ];
@@ -95,17 +97,33 @@ export default function HomePage() {
   const [posts, setPosts] = useState<Post[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [activeTab, setActiveTab] = useState('foryou');
+  const [currentUser, setCurrentUser] = useState<FirebaseUser | null>(null);
 
   useEffect(() => {
-    // Simulate fetching posts
+    const unsubscribe = onAuthStateChanged(auth, (user) => {
+      setCurrentUser(user);
+      // We don't necessarily need to set isLoading to false here,
+      // as the posts loading has its own timer.
+    });
+    return () => unsubscribe();
+  }, []);
+
+  useEffect(() => {
+    setIsLoading(true);
     const timer = setTimeout(() => {
       let currentPosts = [...initialMockPosts];
-      // Check for new post from localStorage (from upload page)
       const newPostJson = localStorage.getItem('newlyCreatedPost');
       if (newPostJson) {
         try {
           const newPost: Post = JSON.parse(newPostJson);
-          const postAuthor = newPost.author || mockCurrentUser;
+          // If newPost.author is not set (e.g., from a simplified upload), use mockCurrentUser or logged-in user
+          const postAuthor = newPost.author || (currentUser ? {
+            id: currentUser.uid,
+            name: currentUser.displayName || 'Anonymous User',
+            username: currentUser.email?.split('@')[0] || 'anonymous',
+            avatarUrl: currentUser.photoURL || mockCurrentUser.avatarUrl,
+            dataAiHint: 'profile picture'
+          } : mockCurrentUser );
           
           const postWithCorrectAuthor: Post = {
             ...newPost,
@@ -127,12 +145,12 @@ export default function HomePage() {
     }, 500); 
 
     return () => clearTimeout(timer);
-  }, []);
+  }, [currentUser]); // Add currentUser to dependencies if postAuthor logic uses it
 
   if (isLoading) {
     return (
       <div className="flex flex-col h-screen">
-        <header className="flex items-center justify-between p-3 border-b sticky top-0 bg-background/95 backdrop-blur-sm z-10">
+        <header className="flex items-center justify-between p-3 border-b bg-background/95 backdrop-blur-sm z-10">
           <h1 className="text-xl font-bold text-primary">XapZap</h1>
           <div className="flex items-center space-x-1">
             <Button variant="ghost" size="icon" className="h-9 w-9">
@@ -143,8 +161,8 @@ export default function HomePage() {
             </Button>
           </div>
         </header>
-        <Tabs defaultValue="foryou" className="w-full flex flex-col flex-grow">
-          <div className="p-3 border-b sticky top-[61px] bg-background/95 backdrop-blur-sm z-10">
+        <Tabs defaultValue="foryou" className="w-full flex flex-col flex-grow"> {/* Add Tabs wrapper here */}
+          <div className="p-3 border-b bg-background"> {/* Keep this div for styling if needed */}
             <TabsList className="grid w-full grid-cols-2 h-11">
               <TabsTrigger value="foryou" className="h-full text-sm">
                 <Sparkles className="mr-2 h-4 w-4" /> For You
@@ -167,25 +185,25 @@ export default function HomePage() {
                   </div>
                   <Skeleton className="h-4 w-full rounded bg-muted" /> 
                   <Skeleton className="min-h-[200px] w-full rounded-md bg-muted" />
-                  <Skeleton className="h-6 w-24 rounded bg-muted mt-1" /> {/* Placeholder for voice note */}
+                  <Skeleton className="h-6 w-24 rounded bg-muted mt-1" /> 
                   <div className="flex items-center space-x-4">
                       <Skeleton className="h-4 w-16 rounded bg-muted" />
                       <Skeleton className="h-4 w-16 rounded bg-muted" />
                       <Skeleton className="h-4 w-16 rounded bg-muted" />
                   </div>
-                   <div className="mt-3 p-3 h-10 bg-muted/40 border border-dashed border-muted-foreground/30 rounded-md"></div> {/* Banner ad */}
+                   <div className="mt-3 p-3 h-10 bg-muted/40 border border-dashed border-muted-foreground/30 rounded-md"></div> 
                 </div>
               ))}
             </div>
           </ScrollArea>
-        </Tabs>
+        </Tabs> {/* Close Tabs wrapper here */}
       </div>
     );
   }
   
   return (
     <div className="flex flex-col h-screen">
-      <header className="flex items-center justify-between p-3 border-b sticky top-0 bg-background/95 backdrop-blur-sm z-10">
+      <header className="flex items-center justify-between p-3 border-b bg-background/95 backdrop-blur-sm z-10 sticky top-0">
         <h1 className="text-xl font-bold text-primary">XapZap</h1>
         <div className="flex items-center space-x-1">
           <Button variant="ghost" size="icon" className="h-9 w-9">
@@ -198,7 +216,7 @@ export default function HomePage() {
       </header>
 
       <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full flex flex-col flex-grow">
-        <div className="p-3 border-b sticky top-[61px] bg-background/95 backdrop-blur-sm z-10">
+        <div className="p-3 border-b bg-background">
           <TabsList className="grid w-full grid-cols-2 h-11">
             <TabsTrigger value="foryou" className="h-full text-sm data-[state=active]:text-primary data-[state=active]:font-semibold">
               <Sparkles className="mr-2 h-4 w-4" /> For You
@@ -234,9 +252,10 @@ export default function HomePage() {
             )}
           </TabsContent>
           <TabsContent value="trending">
+            {/* For now, trending shows the same posts, but reversed for a slight difference */}
             {posts.length > 0 ? (
               <div className="divide-y divide-border">
-                {posts.slice(0,3).reverse().map((post) => (
+                {posts.slice(0,3).reverse().map((post) => ( 
                   <PostCard key={`trending-${post.id}`} post={post} />
                 ))}
               </div>
@@ -255,3 +274,4 @@ export default function HomePage() {
     </div>
   );
 }
+
