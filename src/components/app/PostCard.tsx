@@ -64,6 +64,12 @@ export default function PostCard({ post }: PostCardProps) {
         </Button>
       </CardHeader>
 
+      {post.caption && (
+        <div className="px-3 sm:px-4 pb-2 text-sm whitespace-pre-line">
+          {post.caption}
+        </div>
+      )}
+
       {post.imageUrl && (
         <div className="relative aspect-[4/3] sm:aspect-square w-full bg-muted"> {/* Common aspect ratios */}
           <Image
@@ -103,7 +109,7 @@ export default function PostCard({ post }: PostCardProps) {
         {likesCount > 0 && (
            <p className="text-sm font-semibold mb-1">{likesCount.toLocaleString()} like{likesCount !== 1 ? 's' : ''}</p>
         )}
-        {post.caption && <p className="text-sm whitespace-pre-line">{post.caption}</p>}
+        {/* Caption removed from here */}
         {post.commentsCount > 0 && (
             <Link href={`/post/${post.id}/comments`} legacyBehavior>
                 <a className="text-sm text-muted-foreground mt-1 block hover:underline">
