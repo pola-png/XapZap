@@ -4,54 +4,44 @@
 import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { onAuthStateChanged } from 'firebase/auth';
-import { auth } from '@/lib/firebase'; // Ensure this path is correct
+import { auth } from '@/lib/firebase';
 
 export default function RootPage() {
   const router = useRouter();
-  const [authStatus, setAuthStatus] = useState<'loading' | 'authenticated' | 'unauthenticated'>('loading');
+  // This state determines if we are still waiting for the initial auth state.
+  const [verifyingAuth, setVerifyingAuth] = useState(true);
 
   useEffect(() => {
     const unsubscribe = onAuthStateChanged(auth, (user) => {
       if (user) {
-        setAuthStatus('authenticated');
+        // User is signed in.
+        // AuthForm would have redirected to '/', and this page rendering null
+        // allows (app)/page.tsx to take over for the '/' route.
+        setVerifyingAuth(false); // Stop showing "Verifying..."
       } else {
-        setAuthStatus('unauthenticated');
+        // User is signed out or not yet signed in.
+        // Redirect to the sign-in page.
+        router.push('/auth/sign-in');
+        // We are navigating away, so setVerifyingAuth(false) might not be strictly necessary here,
+        // but it's good practice if the navigation was conditional.
+        // For this direct redirect, the component will unmount.
       }
     });
 
     // Cleanup subscription on unmount
     return () => unsubscribe();
-  }, []); // router is not a direct dependency for onAuthStateChanged listener setup
+  }, [router]);
 
-  useEffect(() => {
-    // This effect handles redirection based on authStatus
-    if (authStatus === 'unauthenticated') {
-      router.push('/auth/sign-in');
-    }
-    // If authStatus is 'authenticated', we do nothing here,
-    // this component will render null, and (app)/page.tsx handles the UI.
-  }, [authStatus, router]);
-
-  if (authStatus === 'loading') {
+  if (verifyingAuth) {
+    // Show this message while waiting for onAuthStateChanged to determine auth state.
     return (
-      <div style={{ display: 'flex', justifyContent: 'center', alignItems: 'center', height: '100vh', backgroundColor: '#f0f0f0' }}>
-        <p style={{ fontSize: '18px', color: '#333' }}>Verifying authentication...</p>
+      <div style={{ display: 'flex', justifyContent: 'center', alignItems: 'center', height: '100vh', backgroundColor: '#f0f0f0', padding: '20px', textAlign: 'center' }}>
+        <p style={{ fontSize: '18px', color: '#333' }}>Verifying authentication and preparing your experience...</p>
       </div>
     );
   }
 
-  if (authStatus === 'authenticated') {
-    // If user is authenticated, AuthForm.tsx already redirected to '/'.
-    // This component rendering null allows (app)/page.tsx to render the home feed.
-    return null;
-  }
-
-  // If authStatus is 'unauthenticated', the router.push above should be navigating.
-  // This is a fallback display while the redirect happens or if it's blocked.
-  // Showing the loader is better than flashing "Redirecting..."
-  return (
-    <div style={{ display: 'flex', justifyContent: 'center', alignItems: 'center', height: '100vh', backgroundColor: '#f0f0f0' }}>
-      <p style={{ fontSize: '18px', color: '#333' }}>Verifying authentication...</p>
-    </div>
-  );
+  // If not verifyingAuth (meaning onAuthStateChanged has confirmed a user is authenticated),
+  // render null. This allows the (app) route group to handle the '/' path for the home feed.
+  return null;
 }
