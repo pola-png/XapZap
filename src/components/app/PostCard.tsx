@@ -9,7 +9,7 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardFooter, CardHeader } from '@/components/ui/card';
 import {
   Heart, MessageCircle, Send, Bookmark, MoreHorizontal, BarChart2,
-  PlayCircle, PauseCircle, Mic, UploadCloud, AlertTriangle
+  PlayCircle, PauseCircle, Mic, UploadCloud, AlertTriangle, StopCircle
 } from 'lucide-react';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter, DialogClose } from '@/components/ui/dialog';
 import { ScrollArea } from '@/components/ui/scroll-area';
@@ -39,9 +39,11 @@ export default function PostCard({ post: initialPost }: PostCardProps) {
 
   const [isVoiceNotePlaying, setIsVoiceNotePlaying] = useState(false); // For the main post voice note
   const [activePlayingVoiceNoteId, setActivePlayingVoiceNoteId] = useState<string | null>(null); // For voice notes in dialog
+  const [isRecordingTextComment, setIsRecordingTextComment] = useState(false); // For text input field mic icon
 
   const [isVoiceNoteDialogOpen, setIsVoiceNoteDialogOpen] = useState(false);
-  const [isRecordingComment, setIsRecordingComment] = useState(false); // General recording state
+  const [isRecordingDialogVoiceNote, setIsRecordingDialogVoiceNote] = useState(false);
+
 
   useEffect(() => {
     setPost(initialPost);
@@ -87,9 +89,9 @@ export default function PostCard({ post: initialPost }: PostCardProps) {
         title: "Authentication Required", 
         description: `Please sign in to ${actionDescription}.`, 
         variant: "destructive",
-        duration: 3000,
+        action: <Button variant="outline" size="sm" onClick={() => router.push('/auth/sign-in?redirect=' + window.location.pathname)}>Sign In</Button>,
+        duration: 5000,
       });
-      router.push('/auth/sign-in?redirect=' + window.location.pathname);
       return false;
     }
     return true;
@@ -123,6 +125,7 @@ export default function PostCard({ post: initialPost }: PostCardProps) {
     if (!commentText.trim()) return;
     console.log("Comment submitted (simulated):", commentText); 
     setCommentText('');
+    setPost(prevPost => ({...prevPost, commentsCount: (prevPost.commentsCount || 0) + 1}));
     toast({ title: "Comment Posted (Simulated)", description: "Your comment has been posted." });
   };
   
@@ -149,7 +152,6 @@ export default function PostCard({ post: initialPost }: PostCardProps) {
   
   const handleIndividualVoiceNotePlayToggle = (vnId: string) => {
     setActivePlayingVoiceNoteId(prevId => prevId === vnId ? null : vnId);
-    // Add actual audio play logic here
     console.log(activePlayingVoiceNoteId === vnId ? "Pausing" : "Playing" + ` voice note ${vnId} (simulated)`);
   };
 
@@ -169,6 +171,20 @@ export default function PostCard({ post: initialPost }: PostCardProps) {
   const handleReplyToIndividualVoiceNote = (vnId: string) => {
      if (!handleAuthenticationCheck("reply to voice notes")) return;
     toast({ title: "Reply to Voice Note (Simulated)", description: `Replying to voice note ${vnId}. Input would appear here.` });
+  };
+
+  const handleToggleRecordDialogVoiceNote = () => {
+    if (!handleAuthenticationCheck("record voice notes")) return;
+    setIsRecordingDialogVoiceNote(!isRecordingDialogVoiceNote);
+    if (!isRecordingDialogVoiceNote) {
+        // Simulate starting recording
+        console.log("Started recording dialog voice note (simulated)");
+    } else {
+        // Simulate stopping recording and "posting"
+        console.log("Stopped recording dialog voice note, 'posted' (simulated)");
+        toast({title: "Voice Note Recorded (Simulated)", description: "Your voice note has been added."});
+        // Here you would add the new voice note to the post.voiceNotes array for optimistic update
+    }
   };
   
   const commentAuthor: User | null = currentUser ? {
@@ -191,13 +207,13 @@ export default function PostCard({ post: initialPost }: PostCardProps) {
           </Link>
           <p className="text-xs text-muted-foreground">{formattedTimestamp}</p>
         </div>
-        <Button variant="ghost" size="icon" className="h-8 w-8">
+        <Button variant="ghost" size="icon" className="h-8 w-8 text-muted-foreground hover:text-foreground">
           <MoreHorizontal className="h-5 w-5" />
           <span className="sr-only">More options</span>
         </Button>
       </CardHeader>
 
-       {post.caption && (
+      {post.caption && (
         <div className="px-3 sm:px-4 pb-3 text-sm whitespace-pre-line">
           {post.caption}
         </div>
@@ -235,38 +251,43 @@ export default function PostCard({ post: initialPost }: PostCardProps) {
       )}
 
       <CardContent className="p-3 sm:p-4 space-y-3">
-        <div className="flex items-center space-x-1 sm:space-x-1.5 text-muted-foreground">
+        <div className="flex items-center space-x-1 sm:space-x-1.5">
           <Button
             variant="ghost"
             onClick={handleLike}
             className={cn(
-              "flex items-center p-1.5 h-auto rounded-full hover:bg-pink-100 dark:hover:bg-pink-900/30 group",
+              "flex items-center p-1.5 h-auto rounded-full group",
               isLiked ? "text-pink-600 dark:text-pink-500" : "text-muted-foreground hover:text-pink-600 dark:hover:text-pink-500"
             )}
             aria-pressed={isLiked}
           >
-            <Heart className={cn('h-5 w-5 sm:h-[22px] sm:w-[22px]', isLiked ? 'fill-current' : 'group-hover:fill-pink-500/50')} />
+            <Heart className={cn('h-6 w-6 sm:h-[26px] sm:w-[26px]', isLiked ? 'fill-current' : 'group-hover:fill-pink-500/30')} />
             {likesCount > 0 && (
-              <span className={cn("text-xs sm:text-sm font-medium ml-1.5", isLiked ? "" : "group-hover:text-pink-600 dark:group-hover:text-pink-500")}>
+              <span className={cn("text-sm font-medium ml-1.5", isLiked ? "" : "group-hover:text-pink-600 dark:group-hover:text-pink-500")}>
                 {formatCount(likesCount)}
               </span>
             )}
             <span className="sr-only">Like post, {formatCount(likesCount)} likes</span>
           </Button>
 
-          <Button variant="ghost" size="icon" className="p-1.5 h-auto rounded-full hover:bg-primary/10" onClick={() => {
+          <Button variant="ghost" className="p-1.5 h-auto rounded-full text-muted-foreground hover:text-primary/80 group" onClick={() => {
               if (!handleAuthenticationCheck("comment on posts")) return;
               (document.getElementById(`comment-input-${post.id}`) as HTMLInputElement)?.focus();
             }}
           >
-            <MessageCircle className="h-5 w-5 sm:h-[22px] sm:w-[22px]" />
+            <MessageCircle className="h-6 w-6 sm:h-[26px] sm:w-[26px] group-hover:fill-primary/20" />
+            {typeof post.commentsCount === 'number' && post.commentsCount > 0 && (
+                <span className="text-sm font-medium ml-1.5 group-hover:text-primary">
+                    {formatCount(post.commentsCount)}
+                </span>
+            )}
             <span className="sr-only">Comment</span>
           </Button>
           
-          <Button variant="ghost" onClick={handleVoiceNoteDialogToggle} className="p-1.5 h-auto rounded-full hover:bg-primary/10 group">
-            <Mic className={cn('h-5 w-5 sm:h-[22px] sm:w-[22px]', isRecordingComment ? "text-primary fill-primary/20" : "text-muted-foreground group-hover:text-primary")} />
+          <Button variant="ghost" onClick={handleVoiceNoteDialogToggle} className="p-1.5 h-auto rounded-full text-muted-foreground hover:text-primary/80 group">
+            <Mic className={cn('h-6 w-6 sm:h-[26px] sm:w-[26px] group-hover:fill-primary/20', isRecordingTextComment ? "text-primary fill-primary/20" : "")} />
              {(post.voiceNotesCount || (post.voiceNotes && post.voiceNotes.length > 0)) && (
-                <span className="text-xs sm:text-sm font-medium ml-1 text-muted-foreground group-hover:text-primary">
+                <span className="text-sm font-medium ml-1.5 group-hover:text-primary">
                     {formatCount(post.voiceNotesCount || post.voiceNotes?.length || 0)}
                 </span>
             )}
@@ -274,17 +295,17 @@ export default function PostCard({ post: initialPost }: PostCardProps) {
           </Button>
 
           {typeof post.viewsCount === 'number' && post.viewsCount > 0 && (
-            <div className="flex items-center text-muted-foreground p-1.5 h-auto text-xs sm:text-sm rounded-full">
-              <BarChart2 className="h-4 w-4 sm:h-5 sm:w-5 mr-1" strokeWidth={1.5}/>
-              <span>{formatCount(post.viewsCount)}</span>
+            <div className="flex items-center text-muted-foreground p-1.5 h-auto text-sm rounded-full">
+              <BarChart2 className="h-5 w-5 sm:h-6 sm:w-6 mr-1.5" strokeWidth={1.5}/>
+              <span className="font-medium">{formatCount(post.viewsCount)}</span>
               <span className="sr-only">{formatCount(post.viewsCount)} views</span>
             </div>
           )}
           
-          <Button variant="ghost" size="icon" onClick={handleShare} className="p-1.5 h-auto rounded-full hover:bg-primary/10 group">
-            <Send className="h-5 w-5 sm:h-[22px] sm:w-[22px] text-muted-foreground group-hover:text-primary" />
+          <Button variant="ghost" size="icon" onClick={handleShare} className="p-1.5 h-auto rounded-full text-muted-foreground hover:text-primary/80 group">
+            <Send className="h-6 w-6 sm:h-[26px] sm:w-[26px] group-hover:fill-primary/20" />
             {post.shareCount && post.shareCount > 0 && (
-                <span className="text-xs sm:text-sm font-medium ml-1 text-muted-foreground group-hover:text-primary">
+                <span className="text-sm font-medium ml-1.5 group-hover:text-primary">
                     {formatCount(post.shareCount)}
                 </span>
             )}
@@ -293,8 +314,8 @@ export default function PostCard({ post: initialPost }: PostCardProps) {
 
           <div className="flex-grow" /> 
 
-          <Button variant="ghost" size="icon" onClick={handleSave} className="p-1.5 h-auto -mr-1.5 rounded-full hover:bg-primary/10">
-            <Bookmark className="h-5 w-5 sm:h-[22px] sm:w-[22px]" />
+          <Button variant="ghost" size="icon" onClick={handleSave} className="p-1.5 h-auto -mr-1.5 rounded-full text-muted-foreground hover:text-primary/80 group">
+            <Bookmark className="h-6 w-6 sm:h-[26px] sm:w-[26px] group-hover:fill-primary/20" />
             <span className="sr-only">Save</span>
           </Button>
         </div>
@@ -317,19 +338,19 @@ export default function PostCard({ post: initialPost }: PostCardProps) {
         <input
           id={`comment-input-${post.id}`}
           type="text"
-          placeholder={isLoadingAuth ? "Loading..." : (currentUser ? (isRecordingComment ? "Recording voice comment..." : "Add a comment...") : "Sign in to comment...")}
+          placeholder={isLoadingAuth ? "Loading..." : (currentUser ? (isRecordingTextComment ? "Recording voice comment..." : "Add a comment...") : "Sign in to comment...")}
           className="flex-grow bg-transparent text-sm outline-none placeholder-muted-foreground border-none focus:ring-0"
           value={commentText}
           onChange={handleCommentInputChange}
           onFocus={handleCommentInputFocus}
-          disabled={isLoadingAuth || !currentUser || isRecordingComment}
+          disabled={isLoadingAuth || !currentUser || isRecordingTextComment}
         />
         <Button 
           variant="ghost" 
           size="sm" 
           className="text-primary font-semibold ml-2" 
           onClick={handleCommentSubmit}
-          disabled={isLoadingAuth || !currentUser || !commentText.trim() || isRecordingComment}
+          disabled={isLoadingAuth || !currentUser || !commentText.trim() || isRecordingTextComment}
         >
           Post
         </Button>
@@ -349,7 +370,7 @@ export default function PostCard({ post: initialPost }: PostCardProps) {
                     <UserAvatar user={vn.author} size="sm" />
                     <div>
                       <p className="text-xs font-medium">{vn.author.name}</p>
-                      <p className="text-xs text-muted-foreground">{new Date(vn.timestamp).toLocaleDateString()}</p>
+                      <p className="text-xs text-muted-foreground">{new Date(vn.timestamp).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</p>
                     </div>
                   </div>
                   <div className="flex items-center space-x-2">
@@ -367,11 +388,11 @@ export default function PostCard({ post: initialPost }: PostCardProps) {
                     <span className="text-xs text-muted-foreground">{vn.duration}</span>
                   </div>
                   <div className="flex items-center justify-start space-x-2 pt-1">
-                     <Button variant="ghost" size="sm" className="text-xs h-7 px-2" onClick={() => handleLikeIndividualVoiceNote(vn.id)}>
-                        <Heart className={cn("h-3.5 w-3.5 mr-1", vn.isLiked ? "fill-pink-500 text-pink-500" : "text-muted-foreground")} /> 
+                     <Button variant="ghost" size="sm" className="text-xs h-7 px-2 text-muted-foreground hover:text-pink-500" onClick={() => handleLikeIndividualVoiceNote(vn.id)}>
+                        <Heart className={cn("h-3.5 w-3.5 mr-1", vn.isLiked ? "fill-pink-500 text-pink-500" : "")} /> 
                         {formatCount(vn.likesCount)}
                     </Button>
-                    <Button variant="ghost" size="sm" className="text-xs h-7 px-2" onClick={() => handleReplyToIndividualVoiceNote(vn.id)}>
+                    <Button variant="ghost" size="sm" className="text-xs h-7 px-2 text-muted-foreground hover:text-primary" onClick={() => handleReplyToIndividualVoiceNote(vn.id)}>
                         Reply
                     </Button>
                   </div>
@@ -387,14 +408,49 @@ export default function PostCard({ post: initialPost }: PostCardProps) {
           <div className="p-6 border-t bg-muted/50">
             <h3 className="text-sm font-medium mb-2">Record a new voice note</h3>
             <div className="flex items-center space-x-3 p-3 rounded-lg border bg-background">
-                <Button variant="outline" size="icon" className="h-10 w-10 bg-primary text-primary-foreground hover:bg-primary/90">
-                    <Mic className="h-5 w-5" />
+                <Button 
+                    variant="outline" 
+                    size="icon" 
+                    className={cn(
+                        "h-10 w-10 text-primary-foreground hover:bg-primary/90",
+                        isRecordingDialogVoiceNote ? "bg-red-500 hover:bg-red-600" : "bg-primary"
+                    )}
+                    onClick={handleToggleRecordDialogVoiceNote}
+                >
+                    {isRecordingDialogVoiceNote ? <StopCircle className="h-5 w-5" /> : <Mic className="h-5 w-5" />}
                 </Button>
-                <div className="flex-1 text-sm text-muted-foreground">
-                    Tap to start recording (Simulated)
+                <div className="flex-1 text-sm text-muted-foreground h-8 flex items-center">
+                    {isRecordingDialogVoiceNote ? (
+                        <div className="flex items-end space-x-1 h-full">
+                            <span className="w-1.5 h-2/5 bg-primary animate-pulse delay-75"></span>
+                            <span className="w-1.5 h-4/5 bg-primary animate-pulse"></span>
+                            <span className="w-1.5 h-3/5 bg-primary animate-pulse delay-150"></span>
+                            <span className="w-1.5 h-full bg-primary animate-pulse delay-200"></span>
+                            <span className="w-1.5 h-2/5 bg-primary animate-pulse delay-300"></span>
+                             <span className="ml-2 text-primary font-medium">Recording...</span>
+                        </div>
+                    ) : "Tap to start recording"}
                 </div>
-                 <Button size="sm" disabled>Post</Button>
+                 <Button size="sm" disabled={!isRecordingDialogVoiceNote} onClick={() => {
+                     // This button is now effectively handled by the StopCircle toggle
+                     if (isRecordingDialogVoiceNote) handleToggleRecordDialogVoiceNote();
+                 }}>Post</Button>
             </div>
+             {/* Animation style for voice wave - can be moved to globals.css if preferred */}
+            <style jsx>{`
+              @keyframes pulseWave {
+                0%, 100% { transform: scaleY(0.4); opacity: 0.7; }
+                50% { transform: scaleY(1); opacity: 1; }
+              }
+              .animate-pulseWave span {
+                animation: pulseWave 1.2s infinite ease-in-out;
+              }
+              .animate-pulseWave span:nth-child(1) { animation-delay: -0.4s; }
+              .animate-pulseWave span:nth-child(2) { animation-delay: -0.2s; }
+              .animate-pulseWave span:nth-child(3) { animation-delay: 0s; }
+              .animate-pulseWave span:nth-child(4) { animation-delay: 0.2s; }
+              .animate-pulseWave span:nth-child(5) { animation-delay: 0.4s; }
+            `}</style>
           </div>
           <DialogFooter className="p-4 border-t">
             <DialogClose asChild>
@@ -407,3 +463,4 @@ export default function PostCard({ post: initialPost }: PostCardProps) {
     </Card>
   );
 }
+
