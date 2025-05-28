@@ -8,14 +8,14 @@ import UserAvatar from '@/components/app/UserAvatar';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardFooter, CardHeader } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
-import CommentItem from './CommentItem'; // Import the new CommentItem component
+import CommentItem from './CommentItem'; 
 import {
   Heart, MessageCircle, Send, Bookmark, MoreHorizontal, BarChart2,
-  PlayCircle, PauseCircle, Mic, StopCircle
+  PlayCircle, PauseCircle, Mic, StopCircle, UserPlus, Check
 } from 'lucide-react';
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter, DialogClose } from '@/components/ui/dialog';
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter, DialogClose, DialogTrigger } from '@/components/ui/dialog';
 import { ScrollArea } from '@/components/ui/scroll-area';
-import React, { useState, useEffect, useRef } from 'react'; // Added React import
+import React, { useState, useEffect, useRef } from 'react';
 import { cn, formatCount } from '@/lib/utils';
 import { auth } from '@/lib/firebase'; 
 import type { User as FirebaseUser } from 'firebase/auth'; 
@@ -32,15 +32,14 @@ export default function PostCard({ post: initialPost }: PostCardProps) {
   const [isLiked, setIsLiked] = useState(initialPost.isLiked || false);
   const [likesCount, setLikesCount] = useState(initialPost.likesCount);
   const [savesCount, setSavesCount] = useState(initialPost.savesCount || 0);
-  const [isSaved, setIsSaved] = useState(false); 
+  const [isSaved, setIsSaved] = useState(initialPost.isSaved || false); 
   const [formattedTimestamp, setFormattedTimestamp] = useState('');
   const [currentUser, setCurrentUser] = useState<FirebaseUser | null>(null);
   const [isLoadingAuth, setIsLoadingAuth] = useState(true);
   
   const [newCommentText, setNewCommentText] = useState('');
-  const [showReplyInputFor, setShowReplyInputFor] = useState<string | null>(null); // To manage which comment is being replied to
-  const [replyText, setReplyText] = useState('');
-
+  const [isCommentsDialogOpen, setIsCommentsDialogOpen] = useState(false);
+  const [isFollowedByCurrentUser, setIsFollowedByCurrentUser] = useState(false); // Client-side follow state simulation
 
   const { toast } = useToast();
   const router = useRouter();
@@ -53,13 +52,14 @@ export default function PostCard({ post: initialPost }: PostCardProps) {
 
   const commentInputRef = useRef<HTMLInputElement>(null);
 
-
   useEffect(() => {
     setPost(initialPost);
     setIsLiked(initialPost.isLiked || false);
     setLikesCount(initialPost.likesCount);
     setSavesCount(initialPost.savesCount || 0);
-    setIsSaved(false); 
+    setIsSaved(initialPost.isSaved || false); 
+    // In a real app, initial follow status would come from backend
+    setIsFollowedByCurrentUser(initialPost.author.isFollowing || false);
   }, [initialPost]);
 
   useEffect(() => {
@@ -99,12 +99,22 @@ export default function PostCard({ post: initialPost }: PostCardProps) {
     return true;
   };
 
+  const handleFollowToggle = () => {
+    if (!handleAuthenticationCheck(`follow ${post.author.name || post.author.username}`)) return;
+    
+    setIsFollowedByCurrentUser(!isFollowedByCurrentUser);
+    toast({
+        title: !isFollowedByCurrentUser ? `Followed ${post.author.name}` : `Unfollowed ${post.author.name}`,
+        description: `You are now ${!isFollowedByCurrentUser ? "following" : "no longer following"} ${post.author.name || post.author.username}. (Simulated)`,
+    });
+    // In a real app, update this in the backend.
+  };
+
   const handleLike = () => {
     if (!handleAuthenticationCheck("like posts")) return;
     const newLikedState = !isLiked;
     setIsLiked(newLikedState);
     setLikesCount(newLikedState ? likesCount + 1 : likesCount - 1);
-    // In a real app, update Firebase
     setPost(prevPost => ({ ...prevPost, isLiked: newLikedState, likesCount: newLikedState ? prevPost.likesCount + 1 : prevPost.likesCount - 1 }));
   };
 
@@ -118,9 +128,8 @@ export default function PostCard({ post: initialPost }: PostCardProps) {
     if (!handleAuthenticationCheck("save posts")) return;
     const newSavedState = !isSaved;
     setIsSaved(newSavedState);
-    setSavesCount(newSavedState ? savesCount + 1 : savesCount - 1);
-    // In a real app, update Firebase
-    setPost(prevPost => ({ ...prevPost, savesCount: newSavedState ? (prevPost.savesCount || 0) + 1 : (prevPost.savesCount || 0) - 1 }));
+    setSavesCount(newSavedState ? (savesCount || 0) + 1 : (savesCount || 0) - 1);
+    setPost(prevPost => ({ ...prevPost, isSaved: newSavedState, savesCount: newSavedState ? (prevPost.savesCount || 0) + 1 : (prevPost.savesCount || 0) - 1 }));
     toast({ title: newSavedState ? "Post Saved (Simulated)" : "Post Unsaved (Simulated)" });
   };
 
@@ -136,7 +145,7 @@ export default function PostCard({ post: initialPost }: PostCardProps) {
         username: currentUser.email?.split('@')[0] || 'currentuser',
         avatarUrl: currentUser.photoURL || 'https://placehold.co/100x100.png',
         dataAiHint: 'profile current user'
-      } : { id: 'anon', name: 'Anonymous', username: 'anon', avatarUrl: 'https://placehold.co/100x100.png', dataAiHint: 'anonymous person' }, // Fallback, should not happen if auth check passes
+      } : { id: 'anon', name: 'Anonymous', username: 'anon', avatarUrl: 'https://placehold.co/100x100.png', dataAiHint: 'anonymous person' },
       text: newCommentText.trim(),
       timestamp: new Date().toISOString(),
       likesCount: 0,
@@ -238,63 +247,14 @@ export default function PostCard({ post: initialPost }: PostCardProps) {
 
   const handleReplyToComment = (commentToReplyTo: CommentType) => {
     if (!handleAuthenticationCheck("reply to comments")) return;
-    setShowReplyInputFor(commentToReplyTo.id); // This would ideally focus an input field specific to this comment
-    toast({ title: "Replying to Comment", description: `Write your reply to ${commentToReplyTo.author.name}.` });
-    // For a real app, you'd show a dedicated input field for this reply.
-    // For now, we'll use the main comment input for replies, but this is not ideal UX for threading.
-    // A better approach would be a separate input field appearing under the comment being replied to.
+    // For now, we'll reuse the main comment input in the dialog
+    // A better UX would be an inline reply input under the specific comment
     if (commentInputRef.current) {
       commentInputRef.current.focus();
-      setNewCommentText(`@${commentToReplyTo.author.username} `); // Pre-fill for reply
+      setNewCommentText(`@${commentToReplyTo.author.username} `); 
     }
+    toast({ title: "Replying to Comment", description: `Write your reply to ${commentToReplyTo.author.name} in the input below.` });
   };
-
-  const handlePostReply = (parentId: string) => { // Simplified: assumes reply uses main input
-    if (!handleAuthenticationCheck("reply to comments")) return;
-    if (!newCommentText.trim()) return;
-
-    const replyContent = newCommentText.replace(`@${post.comments?.find(c=>c.id===parentId)?.author.username || ''} `, '').trim();
-    if (!replyContent) return;
-
-
-    const newReply: CommentType = {
-      id: `reply-${parentId}-${Date.now()}`,
-      author: currentUser ? {
-        id: currentUser.uid,
-        name: currentUser.displayName || 'Current User',
-        username: currentUser.email?.split('@')[0] || 'currentuser',
-        avatarUrl: currentUser.photoURL || 'https://placehold.co/100x100.png',
-        dataAiHint: 'profile current user'
-      } : { id: 'anon', name: 'Anonymous', username: 'anon', avatarUrl: 'https://placehold.co/100x100.png', dataAiHint: 'anonymous person' },
-      text: replyContent,
-      timestamp: new Date().toISOString(),
-      likesCount: 0,
-      isLiked: false,
-      replies: [],
-    };
-
-    const addReplyRecursive = (comments: CommentType[]): CommentType[] => {
-      return comments.map(comment => {
-        if (comment.id === parentId) {
-          return { ...comment, replies: [...(comment.replies || []), newReply] };
-        }
-        if (comment.replies) {
-          return { ...comment, replies: addReplyRecursive(comment.replies) };
-        }
-        return comment;
-      });
-    };
-    
-    setPost(prevPost => ({
-      ...prevPost,
-      comments: addReplyRecursive(prevPost.comments || []),
-      commentsCount: (prevPost.commentsCount || 0) + 1, 
-    }));
-    setNewCommentText('');
-    setShowReplyInputFor(null);
-    toast({ title: "Reply Posted (Simulated)", description: "Your reply has been added." });
-  };
-
 
   return (
     <Card className="overflow-hidden shadow-none rounded-none border-x-0 border-t-0 bg-background">
@@ -308,6 +268,24 @@ export default function PostCard({ post: initialPost }: PostCardProps) {
           </Link>
           <p className="text-xs text-muted-foreground">{formattedTimestamp}</p>
         </div>
+        {currentUser && post.author.id !== currentUser.uid && (
+             <Button 
+                variant={isFollowedByCurrentUser ? "secondary" : "default"} 
+                size="sm" 
+                className="h-7 px-3 text-xs rounded-full"
+                onClick={handleFollowToggle}
+            >
+                {isFollowedByCurrentUser ? (
+                    <>
+                        <Check className="h-3.5 w-3.5 mr-1" /> Following
+                    </>
+                ) : (
+                    <>
+                        <UserPlus className="h-3.5 w-3.5 mr-1" /> Follow
+                    </>
+                )}
+            </Button>
+        )}
         <Button variant="ghost" size="icon" className="h-8 w-8 text-muted-foreground hover:text-foreground">
           <MoreHorizontal className="h-5 w-5" />
           <span className="sr-only">More options</span>
@@ -359,7 +337,7 @@ export default function PostCard({ post: initialPost }: PostCardProps) {
             variant="ghost"
             size="sm"
             className={cn(
-              "flex items-center px-2.5 py-1.5 h-auto rounded-full group bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 gap-px",
+              "flex items-center gap-px px-2.5 py-1.5 h-auto rounded-full group bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700",
               isLiked ? "text-pink-600 dark:text-pink-500" : "text-muted-foreground group-hover:text-pink-600 dark:group-hover:text-pink-500"
             )}
             aria-pressed={isLiked}
@@ -373,33 +351,40 @@ export default function PostCard({ post: initialPost }: PostCardProps) {
             <span className="sr-only">Like post, {formatCount(likesCount)} likes</span>
           </Button>
 
-          <Button 
-            variant="ghost"
-            size="sm"
-            className={cn(
-              "flex items-center px-2.5 py-1.5 h-auto rounded-full group bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 gap-px",
-              "text-muted-foreground hover:text-primary/80 group-hover:text-primary"
-            )}
-            onClick={() => {
-              if (!handleAuthenticationCheck("comment on posts")) return;
-              commentInputRef.current?.focus();
-            }}
-          >
-            <MessageCircle className="h-[26px] w-[26px] group-hover:fill-primary/20" />
-            {typeof post.commentsCount === 'number' && post.commentsCount > 0 && (
-                <span className="text-sm font-medium ml-0.5">
-                    {formatCount(post.commentsCount)}
-                </span>
-            )}
-            <span className="sr-only">Comment</span>
-          </Button>
+          <Dialog open={isCommentsDialogOpen} onOpenChange={setIsCommentsDialogOpen}>
+            <DialogTrigger asChild>
+              <Button 
+                variant="ghost"
+                size="sm"
+                className={cn(
+                  "flex items-center gap-px px-2.5 py-1.5 h-auto rounded-full group bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700",
+                  "text-muted-foreground hover:text-primary/80 group-hover:text-primary"
+                )}
+                onClick={() => {
+                  if (!handleAuthenticationCheck("view comments")) {
+                    setIsCommentsDialogOpen(false); // Prevent dialog from opening if not auth
+                    return;
+                  }
+                  setIsCommentsDialogOpen(true);
+                }}
+              >
+                <MessageCircle className="h-[26px] w-[26px] group-hover:fill-primary/20" />
+                {typeof post.commentsCount === 'number' && post.commentsCount > 0 && (
+                    <span className="text-sm font-medium ml-0.5">
+                        {formatCount(post.commentsCount)}
+                    </span>
+                )}
+                <span className="sr-only">Comment</span>
+              </Button>
+            </DialogTrigger>
+          </Dialog>
           
           <Button 
             onClick={handleVoiceNoteDialogToggle} 
             variant="ghost"
             size="sm"
             className={cn(
-                "flex items-center px-2.5 py-1.5 h-auto rounded-full group bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 gap-px",
+                "flex items-center gap-px px-2.5 py-1.5 h-auto rounded-full group bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700",
                 "text-muted-foreground hover:text-primary/80 group-hover:text-primary"
             )}
           >
@@ -417,7 +402,7 @@ export default function PostCard({ post: initialPost }: PostCardProps) {
             variant="ghost"
             size="sm"
             className={cn(
-                "flex items-center px-2.5 py-1.5 h-auto rounded-full group bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 gap-px",
+                "flex items-center gap-px px-2.5 py-1.5 h-auto rounded-full group bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700",
                 "text-muted-foreground hover:text-primary/80 group-hover:text-primary"
             )}
           >
@@ -436,7 +421,7 @@ export default function PostCard({ post: initialPost }: PostCardProps) {
           variant="ghost"
           size="sm"
           className={cn(
-              "flex items-center px-2.5 py-1.5 h-auto rounded-full group bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 gap-px",
+              "flex items-center gap-px px-2.5 py-1.5 h-auto rounded-full group bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700",
               isSaved ? "text-primary dark:text-primary" : "text-muted-foreground hover:text-primary/80 group-hover:text-primary"
           )}
           aria-pressed={isSaved}
@@ -451,88 +436,94 @@ export default function PostCard({ post: initialPost }: PostCardProps) {
         </Button>
       </div>
       
-      {/* Views and Comments Link Row */}
-      <div className="px-3 sm:px-4 pb-2 flex items-center justify-between text-sm">
-        {(post.comments && post.comments.length > 0) ? (
-            <span className="text-muted-foreground hover:underline cursor-pointer">
-                View all {formatCount(post.commentsCount)} comment{post.commentsCount !== 1 ? 's' : ''}
-            </span>
+      <div className="px-3 sm:px-4 pb-3 flex items-center justify-between text-sm">
+        {post.comments && post.comments.length > 0 ? (
+           <DialogTrigger asChild>
+            <button 
+              className="text-sm text-muted-foreground hover:underline"
+              onClick={() => {
+                if (!handleAuthenticationCheck("view comments")) {
+                  setIsCommentsDialogOpen(false);
+                  return;
+                }
+                setIsCommentsDialogOpen(true);
+              }}
+            >
+              View all {formatCount(post.commentsCount)} comment{post.commentsCount !== 1 ? 's' : ''}
+            </button>
+           </DialogTrigger>
         ) : (
-            <span className="text-muted-foreground">No comments yet.</span>
+          <span className="text-muted-foreground">No comments yet.</span>
         )}
         {typeof post.viewsCount === 'number' && post.viewsCount > 0 && (
-        <div className="flex items-center text-muted-foreground gap-px">
+          <div className="flex items-center text-muted-foreground gap-px">
             <BarChart2 className="h-5 w-5" strokeWidth={1.5} />
             <span>{formatCount(post.viewsCount)}</span>
-        </div>
+          </div>
         )}
       </div>
 
-      {/* Comments Section */}
-      <div className="px-3 sm:px-4 pb-2 space-y-2">
-        <div className="space-y-1 max-h-[300px] overflow-y-auto pr-1"> {/* Added max-height and overflow for many comments */}
-          {post.comments?.map((comment, index) => (
-            <React.Fragment key={comment.id}>
-              <CommentItem 
-                comment={comment} 
-                postId={post.id} 
-                onReply={() => handleReplyToComment(comment)}
-              />
-              {/* Interstitial Ad Placeholder */}
-              { (index + 1) % 3 === 0 && index < post.comments!.length -1 && ( // Show ad after every 3rd comment, but not after the last one
-                 <div className="my-3 p-3 bg-accent/20 border border-dashed border-accent/50 rounded-md text-center text-xs text-accent-foreground/70">
-                    Interstitial Ad Placeholder
-                 </div>
-              )}
-            </React.Fragment>
-          ))}
-        </div>
-      </div>
+      {/* Comments Dialog */}
+      <DialogContent className="sm:max-w-lg p-0 flex flex-col h-[80vh]">
+        <DialogHeader className="p-4 border-b">
+          <DialogTitle>Comments on {post.author.name}'s post</DialogTitle>
+        </DialogHeader>
+        <ScrollArea className="flex-grow px-4">
+          <div className="space-y-1 py-4">
+            {(post.comments && post.comments.length > 0) ? post.comments.map((comment, index) => (
+              <React.Fragment key={comment.id}>
+                <CommentItem 
+                  comment={comment} 
+                  postId={post.id} 
+                  onReply={() => handleReplyToComment(comment)}
+                />
+                {(index + 1) % 3 === 0 && index < post.comments!.length -1 && (
+                   <div className="my-3 p-3 bg-accent/20 border border-dashed border-accent/50 rounded-md text-center text-xs text-accent-foreground/70">
+                      Interstitial Ad Placeholder
+                   </div>
+                )}
+              </React.Fragment>
+            )) : (
+              <div className="text-center py-8 text-muted-foreground">No comments yet. Be the first!</div>
+            )}
+          </div>
+        </ScrollArea>
+        <DialogFooter className="p-4 border-t bg-background">
+          <div className="flex items-center w-full space-x-2">
+            {currentUser && commentAuthor && <UserAvatar user={commentAuthor} size="sm" className="flex-shrink-0" />}
+            {!currentUser && !isLoadingAuth && <div className="h-8 w-8 rounded-full bg-muted flex-shrink-0"></div>}
+            {isLoadingAuth && <div className="h-8 w-8 rounded-full bg-muted flex-shrink-0 animate-pulse"></div>}
+            <Input
+              ref={commentInputRef}
+              id={`comment-dialog-input-${post.id}`}
+              type="text"
+              placeholder={isLoadingAuth ? "Loading..." : (currentUser ? "Add a comment..." : "Sign in to comment...")}
+              className="flex-grow bg-transparent text-sm outline-none placeholder-muted-foreground border-none focus:ring-0 h-8"
+              value={newCommentText}
+              onChange={(e) => setNewCommentText(e.target.value)}
+              onFocus={handleCommentInputFocus}
+              disabled={isLoadingAuth || !currentUser}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter' && !e.shiftKey) {
+                  e.preventDefault();
+                  handlePostNewComment();
+                }
+              }}
+            />
+            <Button 
+              variant="ghost" 
+              size="sm" 
+              className="text-primary font-semibold h-8" 
+              onClick={handlePostNewComment}
+              disabled={isLoadingAuth || !currentUser || !newCommentText.trim()}
+            >
+              Post
+            </Button>
+          </div>
+        </DialogFooter>
+      </DialogContent>
 
-      {/* Comment Input Area */}
-      <CardFooter className="p-3 sm:p-4 pt-2 border-t">
-        {currentUser && commentAuthor && <UserAvatar user={commentAuthor} size="sm" className="mr-2 flex-shrink-0" />}
-        {!currentUser && !isLoadingAuth && <div className="h-8 w-8 rounded-full bg-muted mr-2 flex-shrink-0"></div>}
-        {isLoadingAuth && <div className="h-8 w-8 rounded-full bg-muted mr-2 flex-shrink-0 animate-pulse"></div>}
-        
-        <Input
-          ref={commentInputRef}
-          id={`comment-input-${post.id}`}
-          type="text"
-          placeholder={isLoadingAuth ? "Loading..." : (currentUser ? (showReplyInputFor ? `Replying to ${post.comments?.find(c=>c.id===showReplyInputFor)?.author.name}...` : "Add a comment...") : "Sign in to comment...")}
-          className="flex-grow bg-transparent text-sm outline-none placeholder-muted-foreground border-none focus:ring-0 h-8"
-          value={newCommentText}
-          onChange={(e) => setNewCommentText(e.target.value)}
-          onFocus={handleCommentInputFocus}
-          disabled={isLoadingAuth || !currentUser}
-          onKeyDown={(e) => {
-            if (e.key === 'Enter' && !e.shiftKey) {
-              e.preventDefault();
-              if (showReplyInputFor) {
-                handlePostReply(showReplyInputFor);
-              } else {
-                handlePostNewComment();
-              }
-            }
-          }}
-        />
-        <Button 
-          variant="ghost" 
-          size="sm" 
-          className="text-primary font-semibold ml-2 h-8" 
-          onClick={() => {
-            if (showReplyInputFor) {
-              handlePostReply(showReplyInputFor);
-            } else {
-              handlePostNewComment();
-            }
-          }}
-          disabled={isLoadingAuth || !currentUser || !newCommentText.trim()}
-        >
-          Post
-        </Button>
-      </CardFooter>
-
+      {/* Voice Notes Dialog */}
       <Dialog open={isVoiceNoteDialogOpen} onOpenChange={setIsVoiceNoteDialogOpen}>
         <DialogContent className="sm:max-w-[480px] p-0">
           <DialogHeader className="p-6 pb-4">
@@ -638,4 +629,3 @@ export default function PostCard({ post: initialPost }: PostCardProps) {
     </Card>
   );
 }
-

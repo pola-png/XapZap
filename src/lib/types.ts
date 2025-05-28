@@ -1,3 +1,4 @@
+
 // Defines the core data structures for the application.
 
 export interface User {
@@ -13,7 +14,7 @@ export interface User {
   followersCount?: number;
   followingCount?: number;
   isCurrentUser?: boolean; // To distinguish the logged-in user
-  isFollowing?: boolean; // For follow/unfollow buttons
+  isFollowing?: boolean; // For follow/unfollow buttons (can be client-side for mock)
   createdAt?: any; // For Firestore serverTimestamp, will be Date object on client
 }
 
@@ -59,6 +60,7 @@ export interface Post {
   savesCount?: number; 
   timestamp: any; 
   isLiked?: boolean; 
+  isSaved?: boolean; // Added for save button state
   dataAiHint?: string; 
 }
 
@@ -89,9 +91,9 @@ export interface Message {
 }
 
 export const mockCurrentUser: User = {
-  id: 'user-current',
-  name: 'Alex Johnson',
-  username: 'alexj_codes',
+  id: 'user-current', // This ID should ideally be dynamic based on actual Firebase auth user
+  name: 'Alex Johnson', // This should be fetched from the user's profile or Firebase Auth
+  username: 'alexj_codes', // This should be fetched
   avatarUrl: 'https://placehold.co/100x100.png',
   dataAiHint: 'profile current user',
   bio: 'This is a mock bio for the current user.',
