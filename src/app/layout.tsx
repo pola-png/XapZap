@@ -1,3 +1,4 @@
+
 import type { Metadata } from 'next';
 import { Geist } from 'next/font/google';
 import './globals.css';
@@ -9,7 +10,7 @@ const geistSans = Geist({
 });
 
 export const metadata: Metadata = {
-  title: 'XapZap (Reset)',
+  title: 'XapZap', // Restored title
   description: 'Welcome to XapZap',
 };
 
@@ -22,7 +23,7 @@ export default function RootLayout({
     <html lang="en" suppressHydrationWarning>
       <body className={`${geistSans.variable} font-sans`}>
         {children}
-        <Toaster />
+        <Toaster /> {/* Toaster re-enabled */}
       </body>
     </html>
   );

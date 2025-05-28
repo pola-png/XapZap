@@ -3,7 +3,7 @@
 
 import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { onAuthStateChanged, type User as FirebaseUser } from 'firebase/auth';
+import { onAuthStateChanged } from 'firebase/auth';
 import { auth } from '@/lib/firebase';
 import { Loader2 } from 'lucide-react';
 
@@ -18,12 +18,16 @@ export default function RootPage() {
         setIsAuthenticated(true);
       } else {
         setIsAuthenticated(false);
-        router.push('/auth/sign-in');
+        // Only redirect if not already on an auth page to prevent loops
+        // This check might be overly cautious if this page is strictly for '/'
+        if (!window.location.pathname.startsWith('/auth')) {
+          router.push('/auth/sign-in');
+        }
       }
       setLoading(false);
     });
 
-    return () => unsubscribe(); // Cleanup subscription
+    return () => unsubscribe(); // Cleanup subscription on unmount
   }, [router]);
 
   if (loading) {
@@ -35,16 +39,16 @@ export default function RootPage() {
     );
   }
 
-  // If authenticated, this page has done its job by establishing auth state.
-  // The actual home feed content is rendered by src/app/(app)/page.tsx for the '/' path
-  // due to Next.js routing and layout groups.
-  // So, we render null here to let the (app) group take over.
   if (isAuthenticated) {
+    // User is authenticated. AuthForm.tsx already redirected to '/'.
+    // The (app) layout group is responsible for rendering the home feed for the '/' path.
+    // This component rendering null allows src/app/(app)/page.tsx to take over.
     return null;
   }
 
-  // If not authenticated and not loading, the useEffect should have redirected.
-  // This return is a fallback, but typically shouldn't be reached if router.push works.
+  // If not authenticated and not loading, useEffect should have already initiated redirect.
+  // This rendering is a fallback or for the brief moment before redirect fully completes.
+  // This part should ideally not be visible for long, if at all.
   return (
      <div className="flex flex-col items-center justify-center min-h-screen p-8 bg-gradient-to-br from-primary/10 via-background to-accent/10">
         <Loader2 className="h-12 w-12 animate-spin text-primary" />
