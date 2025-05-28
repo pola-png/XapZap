@@ -43,12 +43,12 @@ export default function RootPage() {
     return null;
   }
 
-  // This part should ideally not be reached if unauthenticated,
+  // This part should ideally not be reached if unauthenticated and not loading,
   // as the onAuthStateChanged listener will redirect.
-  // But as a fallback or if the listener is slow:
+  // If for some reason router.push hasn't completed, show a fallback.
   return (
-    <div style={{ padding: '20px', border: '2px solid blue', backgroundColor: 'lightcyan', marginTop: '10px' }}>
-      <h1 style={{ color: 'blue', fontSize: '24px', margin: 0 }}>Redirecting to Sign In...</h1>
-    </div>
+     <div style={{ display: 'flex', justifyContent: 'center', alignItems: 'center', height: '100vh', backgroundColor: '#f0f0f0' }}>
+        <p style={{ fontSize: '18px', color: '#333' }}>Redirecting to sign in...</p>
+      </div>
   );
 }
