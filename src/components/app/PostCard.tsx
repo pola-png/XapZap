@@ -15,7 +15,7 @@ import {
 } from 'lucide-react';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter, DialogClose } from '@/components/ui/dialog';
 import { ScrollArea } from '@/components/ui/scroll-area';
-import { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect, useRef } from 'react'; // Added React import
 import { cn, formatCount } from '@/lib/utils';
 import { auth } from '@/lib/firebase'; 
 import type { User as FirebaseUser } from 'firebase/auth'; 
@@ -136,7 +136,7 @@ export default function PostCard({ post: initialPost }: PostCardProps) {
         username: currentUser.email?.split('@')[0] || 'currentuser',
         avatarUrl: currentUser.photoURL || 'https://placehold.co/100x100.png',
         dataAiHint: 'profile current user'
-      } : { id: 'anon', name: 'Anonymous', username: 'anon' }, // Fallback, should not happen if auth check passes
+      } : { id: 'anon', name: 'Anonymous', username: 'anon', avatarUrl: 'https://placehold.co/100x100.png', dataAiHint: 'anonymous person' }, // Fallback, should not happen if auth check passes
       text: newCommentText.trim(),
       timestamp: new Date().toISOString(),
       likesCount: 0,
@@ -212,7 +212,7 @@ export default function PostCard({ post: initialPost }: PostCardProps) {
                 username: currentUser.email?.split('@')[0] || 'currentuser',
                 avatarUrl: currentUser.photoURL || undefined,
                 dataAiHint: "profile current user"
-             } : {id:'unknown', name:'Unknown', username:'unknown'},
+             } : {id:'unknown', name:'Unknown', username:'unknown', avatarUrl: 'https://placehold.co/100x100.png', dataAiHint: 'anonymous person'},
             url: 'mock_recorded_vn.mp3',
             duration: '0:15', 
             timestamp: new Date().toISOString(),
@@ -265,7 +265,7 @@ export default function PostCard({ post: initialPost }: PostCardProps) {
         username: currentUser.email?.split('@')[0] || 'currentuser',
         avatarUrl: currentUser.photoURL || 'https://placehold.co/100x100.png',
         dataAiHint: 'profile current user'
-      } : { id: 'anon', name: 'Anonymous', username: 'anon' },
+      } : { id: 'anon', name: 'Anonymous', username: 'anon', avatarUrl: 'https://placehold.co/100x100.png', dataAiHint: 'anonymous person' },
       text: replyContent,
       timestamp: new Date().toISOString(),
       likesCount: 0,
@@ -359,7 +359,7 @@ export default function PostCard({ post: initialPost }: PostCardProps) {
             variant="ghost"
             size="sm"
             className={cn(
-              "flex items-center px-2.5 py-1.5 h-auto rounded-full group gap-px bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700",
+              "flex items-center px-2.5 py-1.5 h-auto rounded-full group bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 gap-px",
               isLiked ? "text-pink-600 dark:text-pink-500" : "text-muted-foreground group-hover:text-pink-600 dark:group-hover:text-pink-500"
             )}
             aria-pressed={isLiked}
@@ -377,7 +377,7 @@ export default function PostCard({ post: initialPost }: PostCardProps) {
             variant="ghost"
             size="sm"
             className={cn(
-              "flex items-center px-2.5 py-1.5 h-auto rounded-full group gap-px bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700",
+              "flex items-center px-2.5 py-1.5 h-auto rounded-full group bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 gap-px",
               "text-muted-foreground hover:text-primary/80 group-hover:text-primary"
             )}
             onClick={() => {
@@ -399,7 +399,7 @@ export default function PostCard({ post: initialPost }: PostCardProps) {
             variant="ghost"
             size="sm"
             className={cn(
-                "flex items-center px-2.5 py-1.5 h-auto rounded-full group gap-px bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700",
+                "flex items-center px-2.5 py-1.5 h-auto rounded-full group bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 gap-px",
                 "text-muted-foreground hover:text-primary/80 group-hover:text-primary"
             )}
           >
@@ -417,7 +417,7 @@ export default function PostCard({ post: initialPost }: PostCardProps) {
             variant="ghost"
             size="sm"
             className={cn(
-                "flex items-center px-2.5 py-1.5 h-auto rounded-full group gap-px bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700",
+                "flex items-center px-2.5 py-1.5 h-auto rounded-full group bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 gap-px",
                 "text-muted-foreground hover:text-primary/80 group-hover:text-primary"
             )}
           >
@@ -436,7 +436,7 @@ export default function PostCard({ post: initialPost }: PostCardProps) {
           variant="ghost"
           size="sm"
           className={cn(
-              "flex items-center px-2.5 py-1.5 h-auto rounded-full group gap-px bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700",
+              "flex items-center px-2.5 py-1.5 h-auto rounded-full group bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 gap-px",
               isSaved ? "text-primary dark:text-primary" : "text-muted-foreground hover:text-primary/80 group-hover:text-primary"
           )}
           aria-pressed={isSaved}
@@ -451,26 +451,25 @@ export default function PostCard({ post: initialPost }: PostCardProps) {
         </Button>
       </div>
       
+      {/* Views and Comments Link Row */}
+      <div className="px-3 sm:px-4 pb-2 flex items-center justify-between text-sm">
+        {(post.comments && post.comments.length > 0) ? (
+            <span className="text-muted-foreground hover:underline cursor-pointer">
+                View all {formatCount(post.commentsCount)} comment{post.commentsCount !== 1 ? 's' : ''}
+            </span>
+        ) : (
+            <span className="text-muted-foreground">No comments yet.</span>
+        )}
+        {typeof post.viewsCount === 'number' && post.viewsCount > 0 && (
+        <div className="flex items-center text-muted-foreground gap-px">
+            <BarChart2 className="h-5 w-5" strokeWidth={1.5} />
+            <span>{formatCount(post.viewsCount)}</span>
+        </div>
+        )}
+      </div>
+
       {/* Comments Section */}
       <div className="px-3 sm:px-4 pb-2 space-y-2">
-        {/* Views Count and Comments Link */}
-         <div className="flex items-center justify-between text-sm text-muted-foreground">
-          {(post.comments && post.comments.length > 0) ? (
-            <span className="hover:underline cursor-pointer">
-              View all {formatCount(post.commentsCount)} comment{post.commentsCount !== 1 ? 's' : ''}
-            </span>
-          ) : (
-             <span className="text-sm text-muted-foreground">No comments yet.</span>
-          )}
-          {typeof post.viewsCount === 'number' && post.viewsCount > 0 && (
-            <div className="flex items-center gap-px">
-                <BarChart2 className="h-5 w-5" strokeWidth={1.5} />
-                <span>{formatCount(post.viewsCount)}</span>
-            </div>
-          )}
-        </div>
-
-        {/* List of Comments */}
         <div className="space-y-1 max-h-[300px] overflow-y-auto pr-1"> {/* Added max-height and overflow for many comments */}
           {post.comments?.map((comment, index) => (
             <React.Fragment key={comment.id}>
@@ -639,3 +638,4 @@ export default function PostCard({ post: initialPost }: PostCardProps) {
     </Card>
   );
 }
+
