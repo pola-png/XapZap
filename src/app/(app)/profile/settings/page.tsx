@@ -9,21 +9,17 @@ import { Label } from '@/components/ui/label';
 import { ChevronRight, LogOut, Shield, Bell, UserCircle, Palette, HelpCircle, ArrowLeft } from 'lucide-react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { auth } from '@/lib/firebase'; // Import Firebase auth instance
-import { signOut } from 'firebase/auth';
+// Firebase auth imports removed
+// import { auth } from '@/lib/firebase'; 
+// import { signOut } from 'firebase/auth';
 
 export default function SettingsPage() {
   const router = useRouter();
 
   const handleLogout = async () => {
-    try {
-      await signOut(auth);
-      // alert("Logged out successfully!"); // Optional: use toast for better UX
-      router.push('/auth/sign-in'); 
-    } catch (error) {
-      console.error("Error signing out: ", error);
-      alert("Failed to log out. Please try again.");
-    }
+    // Firebase signOut removed
+    alert("Logout clicked (authentication disabled). Redirecting to sign-in.");
+    router.push('/auth/sign-in'); 
   };
 
   const settingsItems = [

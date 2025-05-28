@@ -1,15 +1,16 @@
 
 'use client';
 
-import * as z from 'zod';
-import { zodResolver } from '@hookform/resolvers/zod';
+// import * as z from 'zod'; // Zod removed
+// import { zodResolver } from '@hookform/resolvers/zod'; // Zod removed
 import { useForm } from 'react-hook-form';
 import { useRouter } from 'next/navigation';
 import { useState } from 'react';
 import Link from 'next/link';
 
-import { auth } from '@/lib/firebase'; // Import Firebase auth instance
-import { sendPasswordResetEmail } from 'firebase/auth';
+// Firebase auth imports removed
+// import { auth } from '@/lib/firebase'; 
+// import { sendPasswordResetEmail } from 'firebase/auth';
 
 import { Button } from '@/components/ui/button';
 import {
@@ -25,45 +26,39 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Mail, ArrowLeft, Loader2, AlertTriangle } from "lucide-react";
 
-const forgotPasswordSchema = z.object({
-  email: z.string().email({ message: 'Invalid email address.' }),
-});
+// Zod schema removed
+// const forgotPasswordSchema = z.object({
+//   email: z.string().email({ message: 'Invalid email address.' }),
+// });
+
+type ForgotPasswordFormValues = {
+  email: string;
+};
 
 export default function ForgotPasswordPage() {
   const router = useRouter();
   const [isLoading, setIsLoading] = useState(false);
   const [formMessage, setFormMessage] = useState<{ type: 'success' | 'error'; message: string } | null>(null);
 
-  const form = useForm<z.infer<typeof forgotPasswordSchema>>({
-    resolver: zodResolver(forgotPasswordSchema),
+  const form = useForm<ForgotPasswordFormValues>({
+    // resolver: zodResolver(forgotPasswordSchema), // Resolver removed
     defaultValues: {
       email: '',
     },
   });
 
-  async function onSubmit(values: z.infer<typeof forgotPasswordSchema>) {
+  async function onSubmit(values: ForgotPasswordFormValues) {
     setIsLoading(true);
     setFormMessage(null);
     
-    try {
-      await sendPasswordResetEmail(auth, values.email);
-      setFormMessage({ type: 'success', message: `If an account exists for ${values.email}, a password reset link has been sent. Please check your inbox (and spam folder).` });
-      // form.reset(); // Optionally reset the form
-    } catch (error: any) {
-      console.error("Password Reset Error:", error);
-      let errorMessage = 'An unexpected error occurred. Please try again.';
-      if (error.code === 'auth/user-not-found') {
-        errorMessage = 'No user found with this email address.';
-      } else if (error.code === 'auth/invalid-email') {
-        errorMessage = 'The email address is not valid.';
-      }
-      // Firebase often sends a generic "user-not-found" even if email is valid but not registered to prevent email enumeration.
-      // So, often it's better to give a generic success message regardless, to avoid leaking info about registered emails.
-      // For this prototype, we'll show specific errors for clarity, but in production consider a generic success message.
-      setFormMessage({ type: 'error', message: errorMessage });
-    } finally {
-      setIsLoading(false);
-    }
+    console.log("Password reset requested for (authentication disabled):", values.email);
+    await new Promise(resolve => setTimeout(resolve, 500)); // Simulate async operation
+
+    // Simulate success
+    setFormMessage({ type: 'success', message: `If an account existed for ${values.email}, a password reset link would have been sent (simulation - authentication disabled).` });
+    // form.reset(); // Optionally reset the form
+    
+    setIsLoading(false);
   }
 
   return (
@@ -73,7 +68,7 @@ export default function ForgotPasswordPage() {
           Reset Your Password
         </CardTitle>
         <CardDescription className="text-center text-muted-foreground">
-          Enter your email address and we'll send you a link to get back into your account.
+          Enter your email address and we'll simulate sending a link to get back into your account.
         </CardDescription>
       </CardHeader>
       <CardContent>
@@ -82,7 +77,7 @@ export default function ForgotPasswordPage() {
             {formMessage && (
               <Alert variant={formMessage.type === 'error' ? 'destructive' : 'default'} className={formMessage.type === 'success' ? 'border-green-500 text-green-700 dark:border-green-600 dark:text-green-400 [&>svg]:text-green-500 dark:[&>svg]:text-green-600' : ''}>
                 {formMessage.type === 'success' ? <Mail className="h-4 w-4" /> : <AlertTriangle className="h-4 w-4" />}
-                <AlertTitle>{formMessage.type === 'success' ? 'Check Your Email' : 'Error'}</AlertTitle>
+                <AlertTitle>{formMessage.type === 'success' ? 'Check Your Email (Simulated)' : 'Error'}</AlertTitle>
                 <AlertDescription>{formMessage.message}</AlertDescription>
               </Alert>
             )}
@@ -101,7 +96,7 @@ export default function ForgotPasswordPage() {
                       className="h-11"
                     />
                   </FormControl>
-                  <FormMessage />
+                  {/* <FormMessage /> */} {/* Validation messages removed */}
                 </FormItem>
               )}
             />
