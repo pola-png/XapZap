@@ -7,7 +7,7 @@ import Link from 'next/link';
 import UserAvatar from '@/components/app/UserAvatar';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardFooter, CardHeader } from '@/components/ui/card';
-import { Heart, MessageCircle, Send, Bookmark, MoreHorizontal, Eye, PlayCircle, PauseCircle } from 'lucide-react';
+import { Heart, MessageCircle, Send, Bookmark, MoreHorizontal, BarChart2, PlayCircle, PauseCircle } from 'lucide-react';
 import { useState, useEffect, useRef } from 'react';
 import { cn } from '@/lib/utils';
 import { auth } from '@/lib/firebase'; 
@@ -57,7 +57,11 @@ export default function PostCard({ post }: PostCardProps) {
 
   const handleLike = () => {
     if (!currentUser && !isLoadingAuth) {
-      toast({ title: "Authentication Required", description: "Please sign in to like posts.", variant: "destructive" });
+      toast({ 
+        title: "Authentication Required", 
+        description: "Please sign in to like posts.", 
+        variant: "destructive" 
+      });
       return;
     }
     setIsLiked(!isLiked);
@@ -70,25 +74,31 @@ export default function PostCard({ post }: PostCardProps) {
 
   const handleCommentSubmit = () => {
     if (!currentUser && !isLoadingAuth) {
-      toast({ title: "Authentication Required", description: "Please sign in to comment.", variant: "destructive" });
+      toast({ 
+        title: "Authentication Required", 
+        description: "Please sign in to comment.", 
+        variant: "destructive" 
+      });
       return;
     }
     if (!commentText.trim()) return;
     console.log("Comment submitted (simulated):", commentText); 
-    // Here you would typically call an API to save the comment
     setCommentText('');
     toast({ title: "Comment Posted (Simulated)", description: "Your comment has been posted." });
   };
   
   const handleCommentInputFocus = () => {
     if (!currentUser && !isLoadingAuth) {
-      toast({ title: "Authentication Required", description: "Please sign in to comment.", variant: "destructive" });
+      toast({ 
+        title: "Authentication Required", 
+        description: "Please sign in to comment.", 
+        variant: "destructive" 
+      });
       (document.activeElement as HTMLElement)?.blur(); 
     }
   };
 
   const toggleVoiceNotePlay = () => {
-    // In a real app, this would control an audio player
     setIsVoiceNotePlaying(!isVoiceNotePlaying);
     if (post.voiceNoteUrl) {
         console.log(isVoiceNotePlaying ? "Pausing" : "Playing" + " voice note (simulated):", post.voiceNoteUrl);
@@ -123,7 +133,7 @@ export default function PostCard({ post }: PostCardProps) {
         </Button>
       </CardHeader>
 
-      {post.caption && (
+       {post.caption && (
         <div className="px-3 sm:px-4 pb-3 text-sm whitespace-pre-line">
           {post.caption}
         </div>
@@ -151,7 +161,6 @@ export default function PostCard({ post }: PostCardProps) {
             {isVoiceNotePlaying ? <PauseCircle className="h-8 w-8 text-primary" /> : <PlayCircle className="h-8 w-8 text-primary" />}
             <div className="flex-1">
               <div className="text-sm font-medium">Voice Note</div>
-              {/* Simulate progress bar - in real app, this would be dynamic */}
               <div className="w-full bg-muted-foreground/20 h-1.5 rounded-full mt-1 overflow-hidden">
                 <div className={cn("h-full bg-primary transition-all duration-300", isVoiceNotePlaying ? "w-1/2" : "w-0")}></div>
               </div>
@@ -189,7 +198,7 @@ export default function PostCard({ post }: PostCardProps) {
             )}
             {typeof post.viewsCount === 'number' && post.viewsCount > 0 && (
                 <div className="flex items-center text-muted-foreground">
-                    <Eye className="h-4 w-4 mr-1" />
+                    <BarChart2 className="h-4 w-4 mr-1" strokeWidth={2}/>
                     <span>{post.viewsCount.toLocaleString()} view{post.viewsCount !== 1 ? 's' : ''}</span>
                 </div>
             )}
