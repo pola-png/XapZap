@@ -27,31 +27,30 @@ export default function RootPage() {
         // If there's no user and loading is done, redirect to sign-in
         router.push('/auth/sign-in');
       }
-      // If there IS a user, we do nothing here. AuthForm already redirected to '/'.
+      // If there IS a user, AuthForm already redirected to '/'.
       // The rendering logic below will return null, allowing (app)/page.tsx to render.
     }
   }, [user, loading, router]);
 
   if (loading) {
     return (
-      <div style={{ display: 'flex', justifyContent: 'center', alignItems: 'center', height: '100vh', backgroundColor: '#f0f0f0', color: '#333', fontFamily: 'sans-serif', fontSize: '1.2rem' }}>
-        Loading authentication...
+      <div className="flex items-center justify-center h-screen bg-gray-100">
+        <p className="text-gray-700 text-lg">Loading authentication...</p>
       </div>
     );
   }
 
   if (user) {
-    // User is authenticated. AuthForm already redirected to '/'.
-    // This component should render nothing to allow the (app) group's page.tsx to handle the '/' route.
+    // User is authenticated. AuthForm already redirected them to '/'.
+    // This component renders nothing, allowing src/app/(app)/page.tsx to handle the '/' route.
     return null;
   }
 
-  // If not loading and no user, a redirect to /auth/sign-in is in progress or has been initiated.
-  // Rendering null or a minimal message here is fine as the redirect should take over.
-  // This prevents a flash of "Welcome" content if the redirect is quick.
+  // If not loading and no user, a redirect to /auth/sign-in is in progress or has been initiated by the useEffect.
+  // This message will be shown briefly.
   return (
-    <div style={{ display: 'flex', justifyContent: 'center', alignItems: 'center', height: '100vh', backgroundColor: '#f0f0f0', color: '#333', fontFamily: 'sans-serif', fontSize: '1.2rem' }}>
-      Redirecting to sign-in...
+    <div className="flex items-center justify-center h-screen bg-gray-100">
+      <p className="text-gray-700 text-lg">Redirecting to sign-in...</p>
     </div>
   );
 }
