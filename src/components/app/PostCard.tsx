@@ -14,6 +14,7 @@ import { auth } from '@/lib/firebase';
 import type { User as FirebaseUser } from 'firebase/auth'; 
 import { onAuthStateChanged } from 'firebase/auth';
 import { useToast } from "@/hooks/use-toast";
+import { useRouter } from 'next/navigation';
 
 interface PostCardProps {
   post: Post;
@@ -27,6 +28,7 @@ export default function PostCard({ post }: PostCardProps) {
   const [isLoadingAuth, setIsLoadingAuth] = useState(true);
   const [commentText, setCommentText] = useState('');
   const { toast } = useToast();
+  const router = useRouter();
 
   // For voice note (visual simulation only)
   const [isVoiceNotePlaying, setIsVoiceNotePlaying] = useState(false);
@@ -56,17 +58,25 @@ export default function PostCard({ post }: PostCardProps) {
     }
   }, [post.timestamp]);
 
-  const handleLike = () => {
+  const handleAuthenticationCheck = (actionDescription: string) => {
     if (!currentUser && !isLoadingAuth) {
       toast({ 
         title: "Authentication Required", 
-        description: "Please sign in to like posts.", 
+        description: `Please sign in to ${actionDescription}.`, 
         variant: "destructive" 
       });
-      return;
+      router.push('/auth/sign-in'); // Redirect to sign-in page
+      return false;
     }
+    return true;
+  };
+
+
+  const handleLike = () => {
+    if (!handleAuthenticationCheck("like posts")) return;
     setIsLiked(!isLiked);
     setLikesCount(isLiked ? likesCount - 1 : likesCount + 1);
+    // In a real app, you would also make an API call here
   };
 
   const handleCommentInputChange = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -74,28 +84,20 @@ export default function PostCard({ post }: PostCardProps) {
   };
 
   const handleCommentSubmit = () => {
-    if (!currentUser && !isLoadingAuth) {
-      toast({ 
-        title: "Authentication Required", 
-        description: "Please sign in to comment.", 
-        variant: "destructive" 
-      });
-      return;
-    }
+    if (!handleAuthenticationCheck("comment on posts")) return;
     if (!commentText.trim()) return;
     console.log("Comment submitted (simulated):", commentText); 
     setCommentText('');
     toast({ title: "Comment Posted (Simulated)", description: "Your comment has been posted." });
+    // In a real app, you would make an API call here
   };
   
   const handleCommentInputFocus = () => {
     if (!currentUser && !isLoadingAuth) {
-      toast({ 
-        title: "Authentication Required", 
-        description: "Please sign in to comment.", 
-        variant: "destructive" 
-      });
-      (document.activeElement as HTMLElement)?.blur(); 
+       if (!handleAuthenticationCheck("comment on posts")) {
+         (document.activeElement as HTMLElement)?.blur();
+         return;
+       }
     }
   };
 
@@ -103,24 +105,19 @@ export default function PostCard({ post }: PostCardProps) {
     setIsVoiceNotePlaying(!isVoiceNotePlaying);
     if (post.voiceNoteUrl) {
         console.log(isVoiceNotePlaying ? "Pausing" : "Playing" + " voice note (simulated):", post.voiceNoteUrl);
+        // Add actual audio playback logic here if needed
     }
   };
 
   const handleVoiceCommentRecord = () => {
-    if (!currentUser && !isLoadingAuth) {
-      toast({ 
-        title: "Authentication Required", 
-        description: "Please sign in to record a voice comment.", 
-        variant: "destructive" 
-      });
-      return;
-    }
+    if (!handleAuthenticationCheck("record voice comments")) return;
     setIsRecordingComment(!isRecordingComment);
     toast({ 
         title: isRecordingComment ? "Voice Comment Recording Stopped (Simulated)" : "Voice Comment Recording Started (Simulated)", 
         description: isRecordingComment ? "Recording would be saved/processed." : "Tap again to stop."
     });
     console.log(isRecordingComment ? "Stopping" : "Starting" + " voice comment recording (simulated)");
+    // Add actual voice recording logic here
   };
 
 
@@ -260,4 +257,3 @@ export default function PostCard({ post }: PostCardProps) {
     </Card>
   );
 }
-
