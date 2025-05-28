@@ -1,16 +1,16 @@
 
 import type { Metadata } from 'next';
-import { Geist } from 'next/font/google';
+// import { Geist } from 'next/font/google'; // Temporarily remove custom font
 import './globals.css';
-import { Toaster } from '@/components/ui/toaster';
+// import { Toaster } from '@/components/ui/toaster'; // Temporarily remove Toaster
 
-const geistSans = Geist({
-  variable: '--font-geist-sans',
-  subsets: ['latin'],
-});
+// const geistSans = Geist({
+//   variable: '--font-geist-sans',
+//   subsets: ['latin'],
+// });
 
 export const metadata: Metadata = {
-  title: 'XapZap', // Restored title
+  title: 'XapZap',
   description: 'Welcome to XapZap',
 };
 
@@ -21,9 +21,10 @@ export default function RootLayout({
 }>) {
   return (
     <html lang="en" suppressHydrationWarning>
-      <body className={`${geistSans.variable} font-sans`}>
+      {/* <body className={`${geistSans.variable} font-sans`}> */}
+      <body className="font-sans"> {/* Use system sans-serif font */}
         {children}
-        <Toaster /> {/* Toaster re-enabled */}
+        {/* <Toaster /> */}
       </body>
     </html>
   );

@@ -4,7 +4,7 @@
 import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { onAuthStateChanged } from 'firebase/auth';
-import { auth } from '@/lib/firebase';
+import { auth } from '@/lib/firebase'; // Ensure this path is correct
 import { Loader2 } from 'lucide-react';
 
 export default function RootPage() {
@@ -16,6 +16,8 @@ export default function RootPage() {
     const unsubscribe = onAuthStateChanged(auth, (user) => {
       if (user) {
         setIsAuthenticated(true);
+        // No redirect from here if authenticated; AuthForm redirects to /
+        // and this component rendering null will let (app)/page.tsx handle it.
       } else {
         setIsAuthenticated(false);
         // Only redirect if not already on an auth page to prevent loops
@@ -32,9 +34,9 @@ export default function RootPage() {
 
   if (loading) {
     return (
-      <div className="flex flex-col items-center justify-center min-h-screen p-8 bg-gradient-to-br from-primary/10 via-background to-accent/10">
-        <Loader2 className="h-12 w-12 animate-spin text-primary" />
-        <p className="mt-2 text-muted-foreground">Loading...</p>
+      <div className="flex flex-col items-center justify-center min-h-screen p-8 bg-slate-100">
+        <Loader2 className="h-12 w-12 animate-spin text-blue-600" />
+        <p className="mt-2 text-slate-600">Verifying authentication...</p>
       </div>
     );
   }
@@ -50,9 +52,9 @@ export default function RootPage() {
   // This rendering is a fallback or for the brief moment before redirect fully completes.
   // This part should ideally not be visible for long, if at all.
   return (
-     <div className="flex flex-col items-center justify-center min-h-screen p-8 bg-gradient-to-br from-primary/10 via-background to-accent/10">
-        <Loader2 className="h-12 w-12 animate-spin text-primary" />
-        <p className="mt-2 text-muted-foreground">Redirecting to sign-in...</p>
+     <div className="flex flex-col items-center justify-center min-h-screen p-8 bg-slate-100">
+        <Loader2 className="h-12 w-12 animate-spin text-blue-600" />
+        <p className="mt-2 text-slate-600">Redirecting to sign-in...</p>
       </div>
   );
 }
