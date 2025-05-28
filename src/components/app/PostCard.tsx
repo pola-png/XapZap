@@ -1,8 +1,7 @@
 
 'use client';
 
-import type { Post, User } from '@/lib/types'; // Assuming mockCurrentUser is also in types or imported separately
-import { mockCurrentUser } from '@/lib/types'; // Import mockCurrentUser for comment avatar
+import type { Post, User } from '@/lib/types';
 import Image from 'next/image';
 import Link from 'next/link';
 import UserAvatar from '@/components/app/UserAvatar';
@@ -11,7 +10,10 @@ import { Card, CardContent, CardFooter, CardHeader } from '@/components/ui/card'
 import { Heart, MessageCircle, Send, Bookmark, MoreHorizontal } from 'lucide-react';
 import { useState, useEffect } from 'react';
 import { cn } from '@/lib/utils';
-
+import { auth } from '@/lib/firebase'; // Import Firebase auth
+import type { User as FirebaseUser } from 'firebase/auth'; // Import Firebase User type
+import { onAuthStateChanged } from 'firebase/auth';
+import { useToast } from "@/hooks/use-toast";
 
 interface PostCardProps {
   post: Post;
@@ -20,8 +22,19 @@ interface PostCardProps {
 export default function PostCard({ post }: PostCardProps) {
   const [isLiked, setIsLiked] = useState(post.isLiked || false);
   const [likesCount, setLikesCount] = useState(post.likesCount);
-  
   const [formattedTimestamp, setFormattedTimestamp] = useState('');
+  const [currentUser, setCurrentUser] = useState<FirebaseUser | null>(null);
+  const [isLoadingAuth, setIsLoadingAuth] = useState(true);
+  const [commentText, setCommentText] = useState('');
+  const { toast } = useToast();
+
+  useEffect(() => {
+    const unsubscribe = onAuthStateChanged(auth, (user) => {
+      setCurrentUser(user);
+      setIsLoadingAuth(false);
+    });
+    return () => unsubscribe();
+  }, []);
 
   useEffect(() => {
     const postDate = new Date(post.timestamp);
@@ -39,15 +52,52 @@ export default function PostCard({ post }: PostCardProps) {
     }
   }, [post.timestamp]);
 
-
   const handleLike = () => {
+    if (!currentUser) {
+      toast({ title: "Authentication Required", description: "Please sign in to like posts.", variant: "destructive" });
+      return;
+    }
     setIsLiked(!isLiked);
     setLikesCount(isLiked ? likesCount - 1 : likesCount + 1);
-    // API call to update like status
+    // In a real app, API call to update like status would go here
   };
 
+  const handleCommentInputChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    setCommentText(e.target.value);
+  };
+
+  const handleCommentSubmit = () => {
+    if (!currentUser) {
+      toast({ title: "Authentication Required", description: "Please sign in to comment.", variant: "destructive" });
+      return;
+    }
+    if (!commentText.trim()) return;
+    console.log("Comment submitted:", commentText); // Simulate comment submission
+    // In a real app, API call to submit comment
+    setCommentText('');
+    toast({ title: "Comment Posted (Simulated)", description: "Your comment has been posted." });
+  };
+  
+  const handleCommentInputFocus = () => {
+    if (!currentUser) {
+      toast({ title: "Authentication Required", description: "Please sign in to comment.", variant: "destructive" });
+      (document.activeElement as HTMLElement)?.blur(); // Remove focus
+    }
+  };
+
+
+  // Dynamic user prop for UserAvatar in comment section
+  const commentAuthor: User | null = currentUser ? {
+    id: currentUser.uid,
+    name: currentUser.displayName || 'User',
+    username: currentUser.email?.split('@')[0] || 'user',
+    avatarUrl: currentUser.photoURL || 'https://placehold.co/100x100.png',
+    dataAiHint: 'profile current user'
+  } : null;
+
+
   return (
-    <Card className="overflow-hidden shadow-none rounded-none border-x-0 border-t-0"> {/* Removed mb-4, rounded-lg and shadow-md, adjusted borders for divide-y */}
+    <Card className="overflow-hidden shadow-none rounded-none border-x-0 border-t-0">
       <CardHeader className="flex flex-row items-center space-x-3 p-3 sm:p-4">
         <Link href={`/profile/${post.author.username || post.author.id}`}>
           <UserAvatar user={post.author} size="md" />
@@ -65,22 +115,22 @@ export default function PostCard({ post }: PostCardProps) {
       </CardHeader>
 
       {post.caption && (
-        <div className="px-3 sm:px-4 pb-2 text-sm whitespace-pre-line">
+        <div className="px-3 sm:px-4 pb-3 text-sm whitespace-pre-line">
           {post.caption}
         </div>
       )}
 
       {post.imageUrl && (
-        <div className="relative aspect-[4/3] sm:aspect-square w-full bg-muted"> {/* Common aspect ratios */}
+        <div className="relative aspect-[4/3] sm:aspect-square w-full bg-muted">
           <Image
             src={post.imageUrl}
             alt={post.caption || 'Post image'}
             fill
-            sizes="(max-width: 640px) 100vw, 600px" // Basic sizes, can be refined
+            sizes="(max-width: 640px) 100vw, 600px"
             style={{ objectFit: 'cover' }}
             data-ai-hint={post.dataAiHint}
-            className="sm:rounded-none" // Ensure no rounding if card is edge-to-edge
-            priority={post.id === 'post1' || post.id === 'post2'} // Prioritize first few images
+            className="sm:rounded-none"
+            priority={post.id === 'post1' || post.id === 'post2'}
           />
         </div>
       )}
@@ -91,7 +141,7 @@ export default function PostCard({ post }: PostCardProps) {
             <Heart className={cn('h-6 w-6', isLiked ? 'fill-red-500 text-red-500' : '')} />
             <span className="sr-only">Like</span>
           </Button>
-          <Button variant="ghost" size="icon" className="p-1 h-auto">
+          <Button variant="ghost" size="icon" className="p-1 h-auto" onClick={handleCommentInputFocus}>
             <MessageCircle className="h-6 w-6" />
             <span className="sr-only">Comment</span>
           </Button>
@@ -109,7 +159,6 @@ export default function PostCard({ post }: PostCardProps) {
         {likesCount > 0 && (
            <p className="text-sm font-semibold mb-1">{likesCount.toLocaleString()} like{likesCount !== 1 ? 's' : ''}</p>
         )}
-        {/* Caption removed from here */}
         {post.commentsCount > 0 && (
             <Link href={`/post/${post.id}/comments`} legacyBehavior>
                 <a className="text-sm text-muted-foreground mt-1 block hover:underline">
@@ -120,13 +169,26 @@ export default function PostCard({ post }: PostCardProps) {
       </CardContent>
       
       <CardFooter className="p-3 sm:p-4 pt-0 border-t border-transparent group-last:border-b-0">
-         <UserAvatar user={mockCurrentUser} size="sm" className="mr-2" /> {/* Placeholder for current user avatar */}
+        {currentUser && commentAuthor && <UserAvatar user={commentAuthor} size="sm" className="mr-2" />}
+        {!currentUser && <div className="h-8 w-8 rounded-full bg-muted mr-2 flex-shrink-0"></div>}
         <input
           type="text"
-          placeholder="Add a comment..."
+          placeholder={currentUser ? "Add a comment..." : "Sign in to comment..."}
           className="flex-grow bg-transparent text-sm outline-none placeholder-muted-foreground border-none focus:ring-0"
+          value={commentText}
+          onChange={handleCommentInputChange}
+          onFocus={handleCommentInputFocus}
+          disabled={isLoadingAuth || !currentUser}
         />
-        <Button variant="ghost" size="sm" className="text-primary font-semibold">Post</Button>
+        <Button 
+          variant="ghost" 
+          size="sm" 
+          className="text-primary font-semibold" 
+          onClick={handleCommentSubmit}
+          disabled={isLoadingAuth || !currentUser || !commentText.trim()}
+        >
+          Post
+        </Button>
       </CardFooter>
     </Card>
   );
