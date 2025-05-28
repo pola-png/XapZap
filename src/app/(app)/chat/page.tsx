@@ -101,7 +101,8 @@ export default function ChatListPage() {
             <Input
               type="search"
               placeholder="Search chats..."
-              className="pl-10 h-10 bg-muted" // Changed background
+              className="pl-10 h-10 bg-muted"
+              value={searchTerm} // Added value prop
               disabled
             />
           </div>
@@ -194,3 +195,4 @@ export default function ChatListPage() {
     </div>
   );
 }
+
