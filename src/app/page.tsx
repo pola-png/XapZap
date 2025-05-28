@@ -10,28 +10,22 @@ import { Loader2 } from 'lucide-react';
 export default function RootPage() {
   const router = useRouter();
   const [loading, setLoading] = useState(true);
+  const [isAuthenticated, setIsAuthenticated] = useState(false);
 
   useEffect(() => {
     const unsubscribe = onAuthStateChanged(auth, (user) => {
       if (user) {
-        // User is authenticated.
-        // AuthForm.tsx redirects to '/', and this component rendering null
-        // allows (app)/page.tsx (home feed) to handle the '/' route.
-        setLoading(false);
+        setIsAuthenticated(true);
       } else {
-        // No user is signed in, redirect to sign-in page immediately
-        // after client-side check.
+        setIsAuthenticated(false);
         router.push('/auth/sign-in');
-        // setLoading(false) // Not strictly needed here as redirect will occur
       }
+      setLoading(false);
     });
 
     return () => unsubscribe(); // Cleanup subscription
   }, [router]);
 
-  // If loading is true, show loader.
-  // If authenticated, loading becomes false, and this component will render null below.
-  // If unauthenticated, the redirect in useEffect should occur.
   if (loading) {
     return (
       <div className="flex flex-col items-center justify-center min-h-screen p-8 bg-gradient-to-br from-primary/10 via-background to-accent/10">
@@ -41,8 +35,20 @@ export default function RootPage() {
     );
   }
 
-  // If user is authenticated, loading is false, and we render null
-  // to let the (app) group's page.tsx handle rendering for the '/' path.
-  // If user was unauthenticated, they would have been redirected by the useEffect.
-  return null;
+  // If authenticated, this page has done its job by establishing auth state.
+  // The actual home feed content is rendered by src/app/(app)/page.tsx for the '/' path
+  // due to Next.js routing and layout groups.
+  // So, we render null here to let the (app) group take over.
+  if (isAuthenticated) {
+    return null;
+  }
+
+  // If not authenticated and not loading, the useEffect should have redirected.
+  // This return is a fallback, but typically shouldn't be reached if router.push works.
+  return (
+     <div className="flex flex-col items-center justify-center min-h-screen p-8 bg-gradient-to-br from-primary/10 via-background to-accent/10">
+        <Loader2 className="h-12 w-12 animate-spin text-primary" />
+        <p className="mt-2 text-muted-foreground">Redirecting to sign-in...</p>
+      </div>
+  );
 }
