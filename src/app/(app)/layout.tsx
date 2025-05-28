@@ -1,14 +1,10 @@
 
-// Simplified for testing
+// The BottomNavigation has been moved to the RootLayout (/src/app/layout.tsx)
+// This layout now primarily just renders its children, assuming the app shell is global.
 export default function AppLayout({
   children,
 }: {
   children: React.ReactNode;
 }) {
-  return (
-    <div style={{ border: '2px solid green', padding: '15px', backgroundColor: 'lightgreen', marginTop: '10px' }}>
-      <h2 style={{color: 'darkgreen', margin: 0}}>App Layout (Authenticated Area Test)</h2>
-      {children}
-    </div>
-  );
+  return <>{children}</>;
 }

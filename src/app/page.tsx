@@ -1,61 +1,171 @@
 
 'use client';
 
-import { useEffect } from 'react';
-import { useRouter } from 'next/navigation';
-// Firebase auth imports removed
-// import { onAuthStateChanged, type User as FirebaseUser } from 'firebase/auth';
-// import { auth } from '@/lib/firebase';
-import { Button } from '@/components/ui/button'; // Keep Button for the link
+import { useState, useEffect } from 'react';
+import type { Post } from '@/lib/types';
+import PostCard from '@/components/app/PostCard';
+import { Button } from '@/components/ui/button';
+import { ScrollArea } from '@/components/ui/scroll-area';
+import { Skeleton } from '@/components/ui/skeleton';
+import { PlusCircle, Search, Bell, Users } from 'lucide-react';
+import Link from 'next/link';
+import { mockCurrentUser } from '@/lib/types'; // For new post author
 
-export default function RootPage() {
-  const router = useRouter();
+// Initial mock posts data (Ensure this is comprehensive as per previous versions)
+const initialMockPosts: Post[] = [
+  {
+    id: 'post1',
+    author: { id: 'user1', name: 'Alice Wonderland', username: 'alicew', avatarUrl: 'https://placehold.co/100x100.png', dataAiHint: 'woman smiling' },
+    caption: 'Beautiful day at the park! 🌳☀️ #nature #sunny #blessed',
+    imageUrl: 'https://placehold.co/600x400.png',
+    dataAiHint: 'park landscape',
+    likesCount: 125,
+    commentsCount: 12,
+    timestamp: new Date(Date.now() - 3600000 * 2).toISOString(), // 2 hours ago
+    isLiked: false,
+  },
+  {
+    id: 'post2',
+    author: { id: 'user2', name: 'Bob The Builder', username: 'bobuilds', avatarUrl: 'https://placehold.co/100x100.png', dataAiHint: 'man construction' },
+    caption: 'Just finished a new project. Feeling accomplished! 🔨 #DIY #construction',
+    imageUrl: 'https://placehold.co/600x450.png',
+    dataAiHint: 'tools workshop',
+    likesCount: 230,
+    commentsCount: 25,
+    timestamp: new Date(Date.now() - 3600000 * 5).toISOString(), // 5 hours ago
+    isLiked: true,
+  },
+  {
+    id: 'post3',
+    author: { id: 'user3', name: 'Charlie Chaplin', username: 'charliec', avatarUrl: 'https://placehold.co/100x100.png', dataAiHint: 'vintage man' },
+    caption: 'A cup of coffee and a good book. Perfect morning. ☕📚',
+    imageUrl: 'https://placehold.co/600x400.png',
+    dataAiHint: 'coffee book',
+    likesCount: 98,
+    commentsCount: 8,
+    timestamp: new Date(Date.now() - 3600000 * 24).toISOString(), // 1 day ago
+    isLiked: false,
+  },
+   {
+    id: 'post4',
+    author: { id: 'user4', name: 'Diana Prince', username: 'dianap', avatarUrl: 'https://placehold.co/100x100.png', dataAiHint: 'woman hero' },
+    caption: 'Exploring new horizons. The world is full of wonders! 🌍✨ #travel #adventure',
+    imageUrl: 'https://placehold.co/600x420.png',
+    dataAiHint: 'mountain sunset',
+    likesCount: 180,
+    commentsCount: 15,
+    timestamp: new Date(Date.now() - 3600000 * 48).toISOString(), // 2 days ago
+    isLiked: true,
+  },
+];
 
-  // Authentication checks and redirects removed.
-  // This page will now be a simple welcome page.
 
-  return (
-    <main className="flex min-h-screen flex-col items-center justify-center p-8 bg-gradient-to-br from-primary/10 via-background to-secondary/20 text-center">
-      <div className="space-y-6">
-        <svg
-          data-ai-logo
-          className="mx-auto h-20 w-auto text-primary"
-          fill="none"
-          viewBox="0 0 24 24"
-          strokeWidth="1.5"
-          stroke="currentColor"
-        >
-          <path
-            strokeLinecap="round"
-            strokeLinejoin="round"
-            d="M12 21v-8.25M15.75 21v-8.25M8.25 21v-8.25M3 9l9-6 9 6m-1.5 12V10.332A48.36 48.36 0 0012 9.75c-2.551 0-5.056.2-7.5.582V21M3 21h18M12 6.75h.008v.008H12V6.75z"
-          />
-        </svg>
-        <h1 className="text-4xl font-bold tracking-tight text-foreground sm:text-5xl md:text-6xl">
-          Welcome to <span className="text-primary">XapZap</span>
-        </h1>
-        <p className="text-lg text-muted-foreground md:text-xl">
-          Authentication is currently disabled for this prototype.
-        </p>
-        <p className="text-sm text-muted-foreground">
-          You can navigate to the sign-in page to see the forms, but they won't perform real authentication.
-        </p>
-        <Button
-          onClick={() => router.push('/auth/sign-in')}
-          className="mt-6"
-          size="lg"
-        >
-          Go to Sign In Page
-        </Button>
-         <Button
-          variant="outline"
-          onClick={() => router.push('/')} // Link to home (app) page
-          className="mt-6 ml-4"
-          size="lg"
-        >
-          Go to Home Feed (Simulated)
-        </Button>
+export default function HomePage() {
+  const [posts, setPosts] = useState<Post[]>([]);
+  const [isLoading, setIsLoading] = useState(true);
+
+  useEffect(() => {
+    // Simulate fetching posts
+    const timer = setTimeout(() => {
+      let currentPosts = [...initialMockPosts];
+      // Check for new post from localStorage (from upload page)
+      const newPostJson = localStorage.getItem('newlyCreatedPost');
+      if (newPostJson) {
+        try {
+          const newPost: Post = JSON.parse(newPostJson);
+          const postWithCorrectAuthor = {
+            ...newPost,
+            author: mockCurrentUser, 
+            timestamp: new Date().toISOString(),
+            dataAiHint: newPost.dataAiHint || (newPost.imageUrl ? 'user uploaded' : 'text post'),
+          };
+          currentPosts = [postWithCorrectAuthor, ...currentPosts];
+          localStorage.removeItem('newlyCreatedPost');
+        } catch (error) {
+          console.error("Error parsing new post from localStorage:", error);
+        }
+      }
+      setPosts(currentPosts);
+      setIsLoading(false);
+    }, 500); // Simulate network delay
+
+    return () => clearTimeout(timer);
+  }, []);
+
+  if (isLoading) {
+    return (
+      <div className="flex flex-col h-screen">
+        <header className="flex items-center justify-between p-3 border-b sticky top-0 bg-background/95 backdrop-blur-sm z-10">
+          <h1 className="text-xl font-bold text-primary">XapZap</h1>
+          <div className="flex items-center space-x-1">
+            <Button variant="ghost" size="icon" className="h-9 w-9">
+              <Search className="h-5 w-5" /> <span className="sr-only">Search</span>
+            </Button>
+            <Button variant="ghost" size="icon" className="h-9 w-9">
+              <Bell className="h-5 w-5" /> <span className="sr-only">Notifications</span>
+            </Button>
+          </div>
+        </header>
+        <ScrollArea className="flex-1">
+          <div className="divide-y divide-border">
+            {[1, 2, 3].map((i) => (
+              <div key={i} className="p-4 space-y-3 animate-pulse bg-background">
+                <div className="flex items-center space-x-3">
+                  <Skeleton className="h-10 w-10 rounded-full bg-muted" />
+                  <div className="space-y-1">
+                    <Skeleton className="h-4 w-32 rounded bg-muted" />
+                    <Skeleton className="h-3 w-20 rounded bg-muted" />
+                  </div>
+                </div>
+                <Skeleton className="h-64 w-full rounded-md bg-muted" />
+                <Skeleton className="h-4 w-3/4 rounded bg-muted" />
+                <Skeleton className="h-4 w-1/2 rounded bg-muted" />
+              </div>
+            ))}
+          </div>
+        </ScrollArea>
       </div>
-    </main>
+    );
+  }
+  
+  return (
+    <div className="flex flex-col h-screen"> {/* Removed pb-16 as RootLayout handles flex and main has pb-16 */}
+      <header className="flex items-center justify-between p-3 border-b sticky top-0 bg-background/95 backdrop-blur-sm z-10">
+        <h1 className="text-xl font-bold text-primary">XapZap</h1>
+        <div className="flex items-center space-x-1">
+          <Button variant="ghost" size="icon" className="h-9 w-9">
+            <Search className="h-5 w-5" /> <span className="sr-only">Search</span>
+          </Button>
+          <Button variant="ghost" size="icon" className="h-9 w-9">
+            <Bell className="h-5 w-5" /> <span className="sr-only">Notifications</span>
+          </Button>
+        </div>
+      </header>
+
+      <ScrollArea className="flex-1 bg-background">
+        {posts.length > 0 ? (
+          <div className="divide-y divide-border">
+            {posts.map((post) => (
+              <PostCard key={post.id} post={post} />
+            ))}
+          </div>
+        ) : (
+          <div className="flex flex-col items-center justify-center h-[calc(100vh-180px)] text-center p-6 bg-background">
+            <Users className="h-16 w-16 text-muted-foreground/50 mb-4" />
+            <h3 className="text-xl font-semibold">Welcome to XapZap!</h3>
+            <p className="text-muted-foreground mt-2 mb-6">
+              It's a bit quiet here. Why not create the first post?
+            </p>
+            <Button asChild>
+              <Link href="/upload">
+                <PlusCircle className="mr-2 h-5 w-5" />
+                Create Post
+              </Link>
+            </Button>
+          </div>
+        )}
+      </ScrollArea>
+    </div>
   );
 }
+
