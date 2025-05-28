@@ -143,40 +143,42 @@ export default function HomePage() {
             </Button>
           </div>
         </header>
-        <div className="p-3 border-b sticky top-[61px] bg-background/95 backdrop-blur-sm z-10"> {/* Adjust top based on header height */}
-            <Tabs defaultValue="foryou" className="w-full">
-              <TabsList className="grid w-full grid-cols-2 h-11">
-                <TabsTrigger value="foryou" className="h-full text-sm">
-                  <Sparkles className="mr-2 h-4 w-4" /> For You
-                </TabsTrigger>
-                <TabsTrigger value="trending" className="h-full text-sm">
-                  <TrendingUp className="mr-2 h-4 w-4" /> Trending
-                </TabsTrigger>
-              </TabsList>
-            </Tabs>
+        <Tabs defaultValue="foryou" className="w-full flex flex-col flex-grow">
+          <div className="p-3 border-b sticky top-[61px] bg-background/95 backdrop-blur-sm z-10">
+            <TabsList className="grid w-full grid-cols-2 h-11">
+              <TabsTrigger value="foryou" className="h-full text-sm">
+                <Sparkles className="mr-2 h-4 w-4" /> For You
+              </TabsTrigger>
+              <TabsTrigger value="trending" className="h-full text-sm">
+                <TrendingUp className="mr-2 h-4 w-4" /> Trending
+              </TabsTrigger>
+            </TabsList>
           </div>
-        <ScrollArea className="flex-1">
-          <div className="divide-y divide-border">
-            {[1, 2, 3].map((i) => (
-              <div key={i} className="p-4 space-y-3 animate-pulse bg-background">
-                <div className="flex items-center space-x-3">
-                  <Skeleton className="h-10 w-10 rounded-full bg-muted" />
-                  <div className="space-y-1">
-                    <Skeleton className="h-4 w-32 rounded bg-muted" />
-                    <Skeleton className="h-3 w-20 rounded bg-muted" />
+          <ScrollArea className="flex-1">
+            <div className="divide-y divide-border">
+              {[1, 2, 3].map((i) => (
+                <div key={i} className="p-4 space-y-3 animate-pulse bg-background">
+                  <div className="flex items-center space-x-3">
+                    <Skeleton className="h-10 w-10 rounded-full bg-muted" />
+                    <div className="space-y-1">
+                      <Skeleton className="h-4 w-32 rounded bg-muted" />
+                      <Skeleton className="h-3 w-20 rounded bg-muted" />
+                    </div>
                   </div>
+                  <Skeleton className="h-4 w-full rounded bg-muted" /> 
+                  <Skeleton className="min-h-[200px] w-full rounded-md bg-muted" />
+                  <Skeleton className="h-6 w-24 rounded bg-muted mt-1" /> {/* Placeholder for voice note */}
+                  <div className="flex items-center space-x-4">
+                      <Skeleton className="h-4 w-16 rounded bg-muted" />
+                      <Skeleton className="h-4 w-16 rounded bg-muted" />
+                      <Skeleton className="h-4 w-16 rounded bg-muted" />
+                  </div>
+                   <div className="mt-3 p-3 h-10 bg-muted/40 border border-dashed border-muted-foreground/30 rounded-md"></div> {/* Banner ad */}
                 </div>
-                <Skeleton className="h-4 w-full rounded bg-muted" /> {/* Placeholder for caption */}
-                <Skeleton className="min-h-[200px] w-full rounded-md bg-muted" /> {/* Placeholder for image/voicenote */}
-                <div className="flex items-center space-x-4">
-                    <Skeleton className="h-4 w-16 rounded bg-muted" />
-                    <Skeleton className="h-4 w-16 rounded bg-muted" />
-                    <Skeleton className="h-4 w-16 rounded bg-muted" />
-                </div>
-              </div>
-            ))}
-          </div>
-        </ScrollArea>
+              ))}
+            </div>
+          </ScrollArea>
+        </Tabs>
       </div>
     );
   }
@@ -195,8 +197,8 @@ export default function HomePage() {
         </div>
       </header>
 
-      <div className="p-3 border-b sticky top-[61px] bg-background/95 backdrop-blur-sm z-10"> {/* Adjust top based on header height */}
-        <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
+      <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full flex flex-col flex-grow">
+        <div className="p-3 border-b sticky top-[61px] bg-background/95 backdrop-blur-sm z-10">
           <TabsList className="grid w-full grid-cols-2 h-11">
             <TabsTrigger value="foryou" className="h-full text-sm data-[state=active]:text-primary data-[state=active]:font-semibold">
               <Sparkles className="mr-2 h-4 w-4" /> For You
@@ -205,52 +207,51 @@ export default function HomePage() {
               <TrendingUp className="mr-2 h-4 w-4" /> Trending
             </TabsTrigger>
           </TabsList>
-        </Tabs>
-      </div>
+        </div>
 
-      <ScrollArea className="flex-1 bg-slate-50 dark:bg-zinc-900/50">
-        <TabsContent value="foryou">
-          {posts.length > 0 ? (
-            <div className="divide-y divide-border">
-              {posts.map((post) => (
-                <PostCard key={post.id} post={post} />
-              ))}
-            </div>
-          ) : (
-            <div className="flex flex-col items-center justify-center h-[calc(100vh-240px)] text-center p-6">
-              <Users className="h-16 w-16 text-muted-foreground/50 mb-4" />
-              <h3 className="text-xl font-semibold">Welcome to XapZap!</h3>
-              <p className="text-muted-foreground mt-2 mb-6">
-                It's a bit quiet here. Why not create the first post?
-              </p>
-              <Button asChild>
-                <Link href="/upload">
-                  <PlusCircle className="mr-2 h-5 w-5" />
-                  Create Post
-                </Link>
-              </Button>
-            </div>
-          )}
-        </TabsContent>
-        <TabsContent value="trending">
-           {/* For now, trending shows the same posts. Actual trending logic is backend. */}
-           {posts.length > 0 ? (
-            <div className="divide-y divide-border">
-              {posts.slice(0,3).reverse().map((post) => ( // Show some variation for demo
-                <PostCard key={`trending-${post.id}`} post={post} />
-              ))}
-            </div>
-          ) : (
-            <div className="flex flex-col items-center justify-center h-[calc(100vh-240px)] text-center p-6">
-              <TrendingUp className="h-16 w-16 text-muted-foreground/50 mb-4" />
-              <h3 className="text-xl font-semibold">No Trending Posts Yet</h3>
-              <p className="text-muted-foreground mt-2 mb-6">
-                Check back later to see what's popular!
-              </p>
-            </div>
-          )}
-        </TabsContent>
-      </ScrollArea>
+        <ScrollArea className="flex-1 bg-slate-50 dark:bg-zinc-900/50">
+          <TabsContent value="foryou">
+            {posts.length > 0 ? (
+              <div className="divide-y divide-border">
+                {posts.map((post) => (
+                  <PostCard key={post.id} post={post} />
+                ))}
+              </div>
+            ) : (
+              <div className="flex flex-col items-center justify-center h-[calc(100vh-240px)] text-center p-6">
+                <Users className="h-16 w-16 text-muted-foreground/50 mb-4" />
+                <h3 className="text-xl font-semibold">Welcome to XapZap!</h3>
+                <p className="text-muted-foreground mt-2 mb-6">
+                  It's a bit quiet here. Why not create the first post?
+                </p>
+                <Button asChild>
+                  <Link href="/upload">
+                    <PlusCircle className="mr-2 h-5 w-5" />
+                    Create Post
+                  </Link>
+                </Button>
+              </div>
+            )}
+          </TabsContent>
+          <TabsContent value="trending">
+            {posts.length > 0 ? (
+              <div className="divide-y divide-border">
+                {posts.slice(0,3).reverse().map((post) => (
+                  <PostCard key={`trending-${post.id}`} post={post} />
+                ))}
+              </div>
+            ) : (
+              <div className="flex flex-col items-center justify-center h-[calc(100vh-240px)] text-center p-6">
+                <TrendingUp className="h-16 w-16 text-muted-foreground/50 mb-4" />
+                <h3 className="text-xl font-semibold">No Trending Posts Yet</h3>
+                <p className="text-muted-foreground mt-2 mb-6">
+                  Check back later to see what's popular!
+                </p>
+              </div>
+            )}
+          </TabsContent>
+        </ScrollArea>
+      </Tabs>
     </div>
   );
 }
