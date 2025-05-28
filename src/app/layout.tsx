@@ -1,18 +1,10 @@
+// import type { Metadata } from 'next'; // Temporarily remove
+import './globals.css'; // Still needed for Tailwind base
 
-import type { Metadata } from 'next';
-// import { Geist } from 'next/font/google'; // Temporarily remove custom font
-import './globals.css';
-// import { Toaster } from '@/components/ui/toaster'; // Temporarily remove Toaster
-
-// const geistSans = Geist({
-//   variable: '--font-geist-sans',
-//   subsets: ['latin'],
-// });
-
-export const metadata: Metadata = {
-  title: 'XapZap',
-  description: 'Welcome to XapZap',
-};
+// export const metadata: Metadata = { // Temporarily remove
+//   title: 'XapZap',
+//   description: 'Welcome to XapZap',
+// };
 
 export default function RootLayout({
   children,
@@ -20,11 +12,12 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="en" suppressHydrationWarning>
-      {/* <body className={`${geistSans.variable} font-sans`}> */}
-      <body className="font-sans"> {/* Use system sans-serif font */}
-        {children}
-        {/* <Toaster /> */}
+    <html lang="en" style={{ backgroundColor: 'lightyellow' }}>
+      <body style={{ margin: 0, padding: 0, color: 'black', fontFamily: 'sans-serif', minHeight: '100vh' }}>
+        <div style={{ padding: '20px', border: '2px solid red', backgroundColor: 'rgba(255,0,0,0.05)' }}>
+          <h1 style={{ color: 'red', borderBottom: '1px solid red', paddingBottom: '10px', margin: 0 }}>Root Layout Test Header</h1>
+          {children}
+        </div>
       </body>
     </html>
   );

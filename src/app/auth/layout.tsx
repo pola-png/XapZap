@@ -5,11 +5,8 @@ export default function AuthLayout({
   children: React.ReactNode;
 }) {
   return (
-    <div className="flex min-h-screen flex-col items-center justify-center bg-gradient-to-br from-primary/5 via-background to-accent/5 p-4">
-      {/* Basic visible container for auth pages */}
-      {/* <div className="text-center mb-4">
-        <h1 className="text-2xl font-bold text-primary">Auth Section (Test)</h1>
-      </div> */}
+    <div style={{ border: '2px solid orange', padding: '15px', backgroundColor: 'lightgoldenrodyellow', marginTop: '10px' }}>
+      <h2 style={{color: 'darkorange', margin: 0}}>Auth Layout Test Header</h2>
       {children}
     </div>
   );

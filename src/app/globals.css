@@ -2,17 +2,17 @@
 @tailwind components;
 @tailwind utilities;
 
+/*
 @layer base {
   body {
-    @apply bg-slate-100 text-slate-900; /* Basic visible fallback */
-    /* Ensure basic visibility if HSL vars fail */
-    background-color: #f1f5f9; /* Fallback light gray */
-    color: #0f172a; /* Fallback dark slate */
+    @apply bg-slate-100 text-slate-900;
+    background-color: #f1f5f9;
+    color: #0f172a;
   }
 
   :root {
-    --background: 240 6% 96%; /* Light Gray */
-    --foreground: 240 10% 4%; /* Dark Gray / Near Black */
+    --background: 240 6% 96%;
+    --foreground: 240 10% 4%;
 
     --card: 0 0% 100%;
     --card-foreground: 240 10% 4%;
@@ -20,17 +20,17 @@
     --popover: 0 0% 100%;
     --popover-foreground: 240 10% 4%;
 
-    --primary: 200 80% 55%; /* Adjusted Blue */
-    --primary-foreground: 0 0% 98%; /* White for text on primary */
+    --primary: 200 80% 55%;
+    --primary-foreground: 0 0% 98%;
 
-    --secondary: 240 5% 96%; /* Lighter Gray */
-    --secondary-foreground: 240 6% 10%; /* Dark Gray */
+    --secondary: 240 5% 96%;
+    --secondary-foreground: 240 6% 10%;
 
     --muted: 240 5% 96%;
-    --muted-foreground: 240 4% 46%; /* Medium Gray */
+    --muted-foreground: 240 4% 46%;
 
-    --accent: 35 90% 60%; /* Adjusted Orange */
-    --accent-foreground: 240 10% 4%; /* Near Black for text on accent */
+    --accent: 35 90% 60%;
+    --accent-foreground: 240 10% 4%;
 
     --destructive: 0 84% 60%;
     --destructive-foreground: 0 0% 98%;
@@ -38,12 +38,11 @@
     --border: 240 6% 90%;
     --input: 240 6% 90%;
     --ring: 200 80% 55%;
-    
+
     --radius: 0.5rem;
   }
 
   .dark {
-    /* For now, dark theme is simplified or can be omitted if causing issues */
     --background: 240 10% 4%;
     --foreground: 0 0% 98%;
     --card: 240 10% 4%;
@@ -70,5 +69,5 @@
   * {
     @apply border-border;
   }
-  /* body styling is above */
 }
+*/
