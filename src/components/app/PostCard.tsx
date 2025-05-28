@@ -209,7 +209,7 @@ export default function PostCard({ post: initialPost }: PostCardProps) {
           <span className="sr-only">More options</span>
         </Button>
       </CardHeader>
-
+      
       {post.caption && (
         <div className="px-3 sm:px-4 pb-3 text-sm whitespace-pre-line">
           {post.caption}
@@ -252,7 +252,7 @@ export default function PostCard({ post: initialPost }: PostCardProps) {
           <Button
             onClick={handleLike}
             className={cn(
-              "flex items-center px-2.5 py-1.5 h-auto rounded-full group",
+              "flex items-center px-2.5 py-1.5 h-auto rounded-full group gap-1",
               "bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700",
               isLiked ? "text-pink-600 dark:text-pink-500" : "text-muted-foreground group-hover:text-pink-600 dark:group-hover:text-pink-500"
             )}
@@ -260,7 +260,7 @@ export default function PostCard({ post: initialPost }: PostCardProps) {
           >
             <Heart className={cn('h-[26px] w-[26px]', isLiked ? 'fill-current' : 'group-hover:fill-pink-500/20 dark:group-hover:fill-pink-500/30')} />
             {likesCount > 0 && (
-              <span className={cn("text-sm font-medium ml-0.5", isLiked ? "" : "group-hover:text-pink-600 dark:group-hover:text-pink-500")}>
+              <span className={cn("text-sm font-medium", isLiked ? "" : "group-hover:text-pink-600 dark:group-hover:text-pink-500")}>
                 {formatCount(likesCount)}
               </span>
             )}
@@ -269,7 +269,7 @@ export default function PostCard({ post: initialPost }: PostCardProps) {
 
           <Button 
             className={cn(
-              "flex items-center px-2.5 py-1.5 h-auto rounded-full group",
+              "flex items-center px-2.5 py-1.5 h-auto rounded-full group gap-1",
               "bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700",
               "text-muted-foreground hover:text-primary/80 group-hover:text-primary"
             )}
@@ -280,7 +280,7 @@ export default function PostCard({ post: initialPost }: PostCardProps) {
           >
             <MessageCircle className="h-[26px] w-[26px] group-hover:fill-primary/20" />
             {typeof post.commentsCount === 'number' && post.commentsCount > 0 && (
-                <span className="text-sm font-medium ml-0.5">
+                <span className="text-sm font-medium">
                     {formatCount(post.commentsCount)}
                 </span>
             )}
@@ -290,47 +290,47 @@ export default function PostCard({ post: initialPost }: PostCardProps) {
           <Button 
             onClick={handleVoiceNoteDialogToggle} 
             className={cn(
-                "flex items-center px-2.5 py-1.5 h-auto rounded-full group",
+                "flex items-center px-2.5 py-1.5 h-auto rounded-full group gap-1",
                 "bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700",
                 "text-muted-foreground hover:text-primary/80 group-hover:text-primary"
             )}
           >
             <Mic className={cn('h-[26px] w-[26px] group-hover:fill-primary/20', isRecordingTextComment ? "text-primary fill-primary/20" : "")} />
              {(post.voiceNotesCount || (post.voiceNotes && post.voiceNotes.length > 0)) && (
-                <span className="text-sm font-medium ml-0.5">
+                <span className="text-sm font-medium">
                     {formatCount(post.voiceNotesCount || post.voiceNotes?.length || 0)}
                 </span>
             )}
             <span className="sr-only">Voice Notes</span>
           </Button>
 
-           <Button 
+           <div
             className={cn(
-                "flex items-center px-2.5 py-1.5 h-auto rounded-full group",
+                "flex items-center px-2.5 py-1.5 h-auto rounded-full group gap-1",
                 "bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700",
-                "text-muted-foreground hover:text-primary/80 group-hover:text-primary"
+                "text-muted-foreground"
             )}
           >
-              <BarChart2 className="h-[26px] w-[26px] mr-0.5" strokeWidth={1.5}/>
+              <BarChart2 className="h-[26px] w-[26px]" strokeWidth={1.5}/>
             {typeof post.viewsCount === 'number' && post.viewsCount > 0 && (
                 <span className="text-sm font-medium">
                     {formatCount(post.viewsCount)}
                 </span>
             )}
             <span className="sr-only">{formatCount(post.viewsCount || 0)} views</span>
-          </Button>
+          </div>
           
           <Button 
             onClick={handleShare} 
             className={cn(
-                "flex items-center px-2.5 py-1.5 h-auto rounded-full group",
+                "flex items-center px-2.5 py-1.5 h-auto rounded-full group gap-1",
                 "bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700",
                 "text-muted-foreground hover:text-primary/80 group-hover:text-primary"
             )}
           >
             <Send className="h-[26px] w-[26px] group-hover:fill-primary/20" />
             {post.shareCount && post.shareCount > 0 && (
-                <span className="text-sm font-medium ml-0.5">
+                <span className="text-sm font-medium">
                     {formatCount(post.shareCount)}
                 </span>
             )}
@@ -342,7 +342,7 @@ export default function PostCard({ post: initialPost }: PostCardProps) {
           <Button 
             onClick={handleSave} 
             className={cn(
-                "flex items-center px-2.5 py-1.5 h-auto -mr-1.5 rounded-full group",
+                "flex items-center px-2.5 py-1.5 h-auto -mr-1.5 rounded-full group gap-1", // Added gap-1 here too for consistency if text is added
                 "bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700",
                 "text-muted-foreground hover:text-primary/80 group-hover:text-primary"
             )}
@@ -420,8 +420,8 @@ export default function PostCard({ post: initialPost }: PostCardProps) {
                     <span className="text-xs text-muted-foreground">{vn.duration}</span>
                   </div>
                   <div className="flex items-center justify-start space-x-2 pt-1">
-                     <Button variant="ghost" size="sm" className="text-xs h-7 px-2 text-muted-foreground hover:text-pink-500" onClick={() => handleLikeIndividualVoiceNote(vn.id)}>
-                        <Heart className={cn("h-3.5 w-3.5 mr-1", vn.isLiked ? "fill-pink-500 text-pink-500" : "")} /> 
+                     <Button variant="ghost" size="sm" className="text-xs h-7 px-2 text-muted-foreground hover:text-pink-500 gap-1" onClick={() => handleLikeIndividualVoiceNote(vn.id)}>
+                        <Heart className={cn("h-3.5 w-3.5", vn.isLiked ? "fill-pink-500 text-pink-500" : "")} /> 
                         {formatCount(vn.likesCount)}
                     </Button>
                     <Button variant="ghost" size="sm" className="text-xs h-7 px-2 text-muted-foreground hover:text-primary" onClick={() => handleReplyToIndividualVoiceNote(vn.id)}>
@@ -494,3 +494,4 @@ export default function PostCard({ post: initialPost }: PostCardProps) {
     </Card>
   );
 }
+
