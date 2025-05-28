@@ -7,8 +7,8 @@ import Link from 'next/link';
 import UserAvatar from '@/components/app/UserAvatar';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardFooter, CardHeader } from '@/components/ui/card';
-import { Heart, MessageCircle, Send, Bookmark, MoreHorizontal } from 'lucide-react';
-import { useState, useEffect } from 'react';
+import { Heart, MessageCircle, Send, Bookmark, MoreHorizontal, Eye, PlayCircle, PauseCircle } from 'lucide-react';
+import { useState, useEffect, useRef } from 'react';
 import { cn } from '@/lib/utils';
 import { auth } from '@/lib/firebase'; 
 import type { User as FirebaseUser } from 'firebase/auth'; 
@@ -27,6 +27,9 @@ export default function PostCard({ post }: PostCardProps) {
   const [isLoadingAuth, setIsLoadingAuth] = useState(true);
   const [commentText, setCommentText] = useState('');
   const { toast } = useToast();
+
+  // For voice note (visual simulation only)
+  const [isVoiceNotePlaying, setIsVoiceNotePlaying] = useState(false);
 
   useEffect(() => {
     const unsubscribe = onAuthStateChanged(auth, (user) => {
@@ -53,7 +56,7 @@ export default function PostCard({ post }: PostCardProps) {
   }, [post.timestamp]);
 
   const handleLike = () => {
-    if (!currentUser) {
+    if (!currentUser && !isLoadingAuth) {
       toast({ title: "Authentication Required", description: "Please sign in to like posts.", variant: "destructive" });
       return;
     }
@@ -66,22 +69,32 @@ export default function PostCard({ post }: PostCardProps) {
   };
 
   const handleCommentSubmit = () => {
-    if (!currentUser) {
+    if (!currentUser && !isLoadingAuth) {
       toast({ title: "Authentication Required", description: "Please sign in to comment.", variant: "destructive" });
       return;
     }
     if (!commentText.trim()) return;
-    console.log("Comment submitted:", commentText); 
+    console.log("Comment submitted (simulated):", commentText); 
+    // Here you would typically call an API to save the comment
     setCommentText('');
     toast({ title: "Comment Posted (Simulated)", description: "Your comment has been posted." });
   };
   
   const handleCommentInputFocus = () => {
-    if (!currentUser) {
+    if (!currentUser && !isLoadingAuth) {
       toast({ title: "Authentication Required", description: "Please sign in to comment.", variant: "destructive" });
       (document.activeElement as HTMLElement)?.blur(); 
     }
   };
+
+  const toggleVoiceNotePlay = () => {
+    // In a real app, this would control an audio player
+    setIsVoiceNotePlaying(!isVoiceNotePlaying);
+    if (post.voiceNoteUrl) {
+        console.log(isVoiceNotePlaying ? "Pausing" : "Playing" + " voice note (simulated):", post.voiceNoteUrl);
+    }
+  };
+
 
   const commentAuthor: User | null = currentUser ? {
     id: currentUser.uid,
@@ -93,7 +106,7 @@ export default function PostCard({ post }: PostCardProps) {
 
 
   return (
-    <Card className="overflow-hidden shadow-none rounded-none border-x-0 border-t-0">
+    <Card className="overflow-hidden shadow-none rounded-none border-x-0 border-t-0 bg-background">
       <CardHeader className="flex flex-row items-center space-x-3 p-3 sm:p-4">
         <Link href={`/profile/${post.author.username || post.author.id}`}>
           <UserAvatar user={post.author} size="md" />
@@ -117,20 +130,37 @@ export default function PostCard({ post }: PostCardProps) {
       )}
 
       {post.imageUrl && (
-        <div className="w-full bg-muted"> {/* Container for the image, removed fixed aspect ratio */}
+        <div className="w-full bg-muted">
           <Image
             src={post.imageUrl}
             alt={post.caption || 'Post image'}
-            width={600} // Nominal width for optimization
-            height={400} // Nominal height (maintaining a 4:3 aspect ratio for optimization)
-            sizes="(max-width: 640px) 100vw, 600px" // Adjust as needed for your layout
-            style={{ width: '100%', height: 'auto', objectFit: 'contain' }} // Image scales to full width, height is auto, content is contained
+            width={600} 
+            height={400} 
+            sizes="(max-width: 640px) 100vw, 600px"
+            style={{ width: '100%', height: 'auto', objectFit: 'contain' }}
             data-ai-hint={post.dataAiHint}
             className="sm:rounded-none" 
-            priority={post.id === 'post1' || post.id === 'post2'} // Example for LCP
+            priority={post.id === 'post1' || post.id === 'post2'}
           />
         </div>
       )}
+
+      {post.voiceNoteUrl && (
+        <div className="px-3 sm:px-4 py-3">
+          <div className="flex items-center space-x-3 p-3 rounded-lg border bg-muted/50 hover:bg-muted transition-colors cursor-pointer" onClick={toggleVoiceNotePlay}>
+            {isVoiceNotePlaying ? <PauseCircle className="h-8 w-8 text-primary" /> : <PlayCircle className="h-8 w-8 text-primary" />}
+            <div className="flex-1">
+              <div className="text-sm font-medium">Voice Note</div>
+              {/* Simulate progress bar - in real app, this would be dynamic */}
+              <div className="w-full bg-muted-foreground/20 h-1.5 rounded-full mt-1 overflow-hidden">
+                <div className={cn("h-full bg-primary transition-all duration-300", isVoiceNotePlaying ? "w-1/2" : "w-0")}></div>
+              </div>
+            </div>
+            {post.voiceNoteDuration && <span className="text-xs text-muted-foreground">{post.voiceNoteDuration}</span>}
+          </div>
+        </div>
+      )}
+
 
       <CardContent className="p-3 sm:p-4">
         <div className="flex items-center space-x-3 text-muted-foreground mb-2">
@@ -153,9 +183,18 @@ export default function PostCard({ post }: PostCardProps) {
           </Button>
         </div>
         
-        {likesCount > 0 && (
-           <p className="text-sm font-semibold mb-1">{likesCount.toLocaleString()} like{likesCount !== 1 ? 's' : ''}</p>
-        )}
+        <div className="flex items-center space-x-4 text-sm">
+            {likesCount > 0 && (
+                <p className="font-semibold">{likesCount.toLocaleString()} like{likesCount !== 1 ? 's' : ''}</p>
+            )}
+            {typeof post.viewsCount === 'number' && post.viewsCount > 0 && (
+                <div className="flex items-center text-muted-foreground">
+                    <Eye className="h-4 w-4 mr-1" />
+                    <span>{post.viewsCount.toLocaleString()} view{post.viewsCount !== 1 ? 's' : ''}</span>
+                </div>
+            )}
+        </div>
+
         {post.commentsCount > 0 && (
             <Link href={`/post/${post.id}/comments`} legacyBehavior>
                 <a className="text-sm text-muted-foreground mt-1 block hover:underline">
@@ -166,7 +205,7 @@ export default function PostCard({ post }: PostCardProps) {
       </CardContent>
       
       <CardFooter className="p-3 sm:p-4 pt-0 border-t border-transparent group-last:border-b-0">
-        {currentUser && commentAuthor && <UserAvatar user={commentAuthor} size="sm" className="mr-2" />}
+        {currentUser && commentAuthor && <UserAvatar user={commentAuthor} size="sm" className="mr-2 flex-shrink-0" />}
         {!currentUser && <div className="h-8 w-8 rounded-full bg-muted mr-2 flex-shrink-0"></div>}
         <input
           type="text"
@@ -180,7 +219,7 @@ export default function PostCard({ post }: PostCardProps) {
         <Button 
           variant="ghost" 
           size="sm" 
-          className="text-primary font-semibold" 
+          className="text-primary font-semibold ml-2" 
           onClick={handleCommentSubmit}
           disabled={isLoadingAuth || !currentUser || !commentText.trim()}
         >

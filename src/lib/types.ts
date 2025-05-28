@@ -21,8 +21,11 @@ export interface Post {
   caption?: string | null;
   imageUrl?: string | null;
   videoUrl?: string | null; // Future use
+  voiceNoteUrl?: string | null;
+  voiceNoteDuration?: string | null; // e.g., "0:45"
   likesCount: number;
   commentsCount: number;
+  viewsCount?: number;
   timestamp: string; // Or Date object, string for simplicity in mock data
   isLiked?: boolean; // For like button state
   dataAiHint?: string; // For placeholder images

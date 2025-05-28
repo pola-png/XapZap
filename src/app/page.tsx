@@ -11,7 +11,7 @@ import { PlusCircle, Search, Bell, Users } from 'lucide-react';
 import Link from 'next/link';
 import { mockCurrentUser } from '@/lib/types'; // For new post author
 
-// Initial mock posts data (Ensure this is comprehensive as per previous versions)
+// Initial mock posts data
 const initialMockPosts: Post[] = [
   {
     id: 'post1',
@@ -21,6 +21,7 @@ const initialMockPosts: Post[] = [
     dataAiHint: 'park landscape',
     likesCount: 125,
     commentsCount: 12,
+    viewsCount: 1052,
     timestamp: new Date(Date.now() - 3600000 * 2).toISOString(), // 2 hours ago
     isLiked: false,
   },
@@ -32,6 +33,7 @@ const initialMockPosts: Post[] = [
     dataAiHint: 'tools workshop',
     likesCount: 230,
     commentsCount: 25,
+    viewsCount: 2480,
     timestamp: new Date(Date.now() - 3600000 * 5).toISOString(), // 5 hours ago
     isLiked: true,
   },
@@ -43,6 +45,7 @@ const initialMockPosts: Post[] = [
     dataAiHint: 'coffee book',
     likesCount: 98,
     commentsCount: 8,
+    viewsCount: 870,
     timestamp: new Date(Date.now() - 3600000 * 24).toISOString(), // 1 day ago
     isLiked: false,
   },
@@ -54,7 +57,34 @@ const initialMockPosts: Post[] = [
     dataAiHint: 'mountain sunset',
     likesCount: 180,
     commentsCount: 15,
+    viewsCount: 1500,
     timestamp: new Date(Date.now() - 3600000 * 48).toISOString(), // 2 days ago
+    isLiked: true,
+  },
+  {
+    id: 'post5-voicenote',
+    author: { id: 'user1', name: 'Alice Wonderland', username: 'alicew', avatarUrl: 'https://placehold.co/100x100.png', dataAiHint: 'woman smiling' },
+    caption: 'Quick update thought! Let me know what you think.',
+    voiceNoteUrl: 'mock_voice_note.mp3', // Placeholder URL
+    voiceNoteDuration: '0:32',
+    likesCount: 75,
+    commentsCount: 7,
+    viewsCount: 550,
+    timestamp: new Date(Date.now() - 3600000 * 3).toISOString(), // 3 hours ago
+    isLiked: false,
+  },
+  {
+    id: 'post6-image-and-voicenote',
+    author: { id: 'user2', name: 'Bob The Builder', username: 'bobuilds', avatarUrl: 'https://placehold.co/100x100.png', dataAiHint: 'man construction' },
+    caption: 'Explaining this blueprint. Check out the image and listen to my thoughts.',
+    imageUrl: 'https://placehold.co/600x300.png',
+    dataAiHint: 'blueprint technical',
+    voiceNoteUrl: 'mock_voice_note_2.mp3', // Placeholder URL
+    voiceNoteDuration: '1:15',
+    likesCount: 92,
+    commentsCount: 11,
+    viewsCount: 980,
+    timestamp: new Date(Date.now() - 3600000 * 8).toISOString(), // 8 hours ago
     isLiked: true,
   },
 ];
@@ -73,11 +103,17 @@ export default function HomePage() {
       if (newPostJson) {
         try {
           const newPost: Post = JSON.parse(newPostJson);
-          const postWithCorrectAuthor = {
+          // Ensure new post has an author, even if it's a default mock
+          const postAuthor = newPost.author || mockCurrentUser;
+          
+          const postWithCorrectAuthor: Post = {
             ...newPost,
-            author: mockCurrentUser, 
-            timestamp: new Date().toISOString(),
+            author: postAuthor, 
+            timestamp: newPost.timestamp || new Date().toISOString(),
             dataAiHint: newPost.dataAiHint || (newPost.imageUrl ? 'user uploaded' : 'text post'),
+            likesCount: newPost.likesCount || 0,
+            commentsCount: newPost.commentsCount || 0,
+            viewsCount: newPost.viewsCount || 0,
           };
           currentPosts = [postWithCorrectAuthor, ...currentPosts];
           localStorage.removeItem('newlyCreatedPost');
@@ -117,9 +153,13 @@ export default function HomePage() {
                     <Skeleton className="h-3 w-20 rounded bg-muted" />
                   </div>
                 </div>
-                <Skeleton className="h-64 w-full rounded-md bg-muted" />
-                <Skeleton className="h-4 w-3/4 rounded bg-muted" />
-                <Skeleton className="h-4 w-1/2 rounded bg-muted" />
+                <Skeleton className="h-4 w-full rounded bg-muted" /> {/* Placeholder for caption */}
+                <Skeleton className="h-64 w-full rounded-md bg-muted" /> {/* Placeholder for image/voicenote */}
+                <div className="flex items-center space-x-4">
+                    <Skeleton className="h-4 w-16 rounded bg-muted" />
+                    <Skeleton className="h-4 w-16 rounded bg-muted" />
+                    <Skeleton className="h-4 w-16 rounded bg-muted" />
+                </div>
               </div>
             ))}
           </div>
@@ -142,7 +182,7 @@ export default function HomePage() {
         </div>
       </header>
 
-      <ScrollArea className="flex-1 bg-background">
+      <ScrollArea className="flex-1 bg-slate-50 dark:bg-zinc-900/50">
         {posts.length > 0 ? (
           <div className="divide-y divide-border">
             {posts.map((post) => (
@@ -150,7 +190,7 @@ export default function HomePage() {
             ))}
           </div>
         ) : (
-          <div className="flex flex-col items-center justify-center h-[calc(100vh-180px)] text-center p-6 bg-background">
+          <div className="flex flex-col items-center justify-center h-[calc(100vh-180px)] text-center p-6">
             <Users className="h-16 w-16 text-muted-foreground/50 mb-4" />
             <h3 className="text-xl font-semibold">Welcome to XapZap!</h3>
             <p className="text-muted-foreground mt-2 mb-6">
@@ -168,4 +208,3 @@ export default function HomePage() {
     </div>
   );
 }
-
