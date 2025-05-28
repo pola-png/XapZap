@@ -1,3 +1,4 @@
+
 // Simplified for testing
 export default function HomePage() {
   return (
