@@ -1,10 +1,14 @@
-// import type { Metadata } from 'next'; // Temporarily remove
-import './globals.css'; // Still needed for Tailwind base
+import type { Metadata } from 'next';
+// import { Inter } from 'next/font/google'; // Keep custom fonts commented for now
+import './globals.css';
+import { Toaster } from "@/components/ui/toaster";
 
-// export const metadata: Metadata = { // Temporarily remove
-//   title: 'XapZap',
-//   description: 'Welcome to XapZap',
-// };
+// const inter = Inter({ subsets: ['latin'] }); // Keep custom fonts commented for now
+
+export const metadata: Metadata = {
+  title: 'XapZap',
+  description: 'Welcome to XapZap',
+};
 
 export default function RootLayout({
   children,
@@ -12,12 +16,12 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="en" style={{ backgroundColor: 'lightyellow' }}>
-      <body style={{ margin: 0, padding: 0, color: 'black', fontFamily: 'sans-serif', minHeight: '100vh' }}>
-        <div style={{ padding: '20px', border: '2px solid red', backgroundColor: 'rgba(255,0,0,0.05)' }}>
-          <h1 style={{ color: 'red', borderBottom: '1px solid red', paddingBottom: '10px', margin: 0 }}>Root Layout Test Header</h1>
-          {children}
-        </div>
+    <html lang="en" suppressHydrationWarning>
+      <head />
+      {/* <body className={inter.className}> */}
+      <body>
+        {children}
+        <Toaster />
       </body>
     </html>
   );
