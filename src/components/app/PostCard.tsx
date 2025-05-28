@@ -180,6 +180,27 @@ export default function PostCard({ post: initialPost }: PostCardProps) {
         console.log("Started recording dialog voice note (simulated)");
     } else {
         console.log("Stopped recording dialog voice note, 'posted' (simulated)");
+        // Simulate adding a voice note
+        const newMockVoiceNote: VoiceNote = {
+            id: `vn-${post.id}-${(post.voiceNotes?.length || 0) + 1}`,
+            author: currentUser ? { 
+                id: currentUser.uid, 
+                name: currentUser.displayName || 'You', 
+                username: currentUser.email?.split('@')[0] || 'currentuser',
+                avatarUrl: currentUser.photoURL || undefined,
+                dataAiHint: "profile current user"
+             } : {id:'unknown', name:'Unknown', username:'unknown'},
+            url: 'mock_recorded_vn.mp3',
+            duration: '0:15', // Mock duration
+            timestamp: new Date().toISOString(),
+            likesCount: 0,
+            isLiked: false
+        };
+        setPost(prev => ({
+            ...prev,
+            voiceNotes: [...(prev.voiceNotes || []), newMockVoiceNote],
+            voiceNotesCount: (prev.voiceNotesCount || 0) + 1
+        }));
         toast({title: "Voice Note Recorded (Simulated)", description: "Your voice note has been added."});
     }
   };
@@ -252,7 +273,7 @@ export default function PostCard({ post: initialPost }: PostCardProps) {
           <Button
             onClick={handleLike}
             className={cn(
-              "flex items-center px-2.5 py-1.5 h-auto rounded-full group gap-1",
+              "flex items-center px-2.5 py-1.5 h-auto rounded-full group gap-px",
               "bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700",
               isLiked ? "text-pink-600 dark:text-pink-500" : "text-muted-foreground group-hover:text-pink-600 dark:group-hover:text-pink-500"
             )}
@@ -269,7 +290,7 @@ export default function PostCard({ post: initialPost }: PostCardProps) {
 
           <Button 
             className={cn(
-              "flex items-center px-2.5 py-1.5 h-auto rounded-full group gap-1",
+              "flex items-center px-2.5 py-1.5 h-auto rounded-full group gap-px",
               "bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700",
               "text-muted-foreground hover:text-primary/80 group-hover:text-primary"
             )}
@@ -290,7 +311,7 @@ export default function PostCard({ post: initialPost }: PostCardProps) {
           <Button 
             onClick={handleVoiceNoteDialogToggle} 
             className={cn(
-                "flex items-center px-2.5 py-1.5 h-auto rounded-full group gap-1",
+                "flex items-center px-2.5 py-1.5 h-auto rounded-full group gap-px",
                 "bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700",
                 "text-muted-foreground hover:text-primary/80 group-hover:text-primary"
             )}
@@ -306,7 +327,7 @@ export default function PostCard({ post: initialPost }: PostCardProps) {
 
            <div
             className={cn(
-                "flex items-center px-2.5 py-1.5 h-auto rounded-full group gap-1",
+                "flex items-center px-2.5 py-1.5 h-auto rounded-full group gap-px",
                 "bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700",
                 "text-muted-foreground"
             )}
@@ -323,7 +344,7 @@ export default function PostCard({ post: initialPost }: PostCardProps) {
           <Button 
             onClick={handleShare} 
             className={cn(
-                "flex items-center px-2.5 py-1.5 h-auto rounded-full group gap-1",
+                "flex items-center px-2.5 py-1.5 h-auto rounded-full group gap-px",
                 "bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700",
                 "text-muted-foreground hover:text-primary/80 group-hover:text-primary"
             )}
@@ -342,7 +363,7 @@ export default function PostCard({ post: initialPost }: PostCardProps) {
           <Button 
             onClick={handleSave} 
             className={cn(
-                "flex items-center px-2.5 py-1.5 h-auto -mr-1.5 rounded-full group gap-1", // Added gap-1 here too for consistency if text is added
+                "flex items-center px-2.5 py-1.5 h-auto -mr-1.5 rounded-full group gap-px",
                 "bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700",
                 "text-muted-foreground hover:text-primary/80 group-hover:text-primary"
             )}
@@ -494,4 +515,3 @@ export default function PostCard({ post: initialPost }: PostCardProps) {
     </Card>
   );
 }
-
