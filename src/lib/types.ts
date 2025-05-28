@@ -4,9 +4,9 @@
 export interface User {
   id: string;
   name?: string | null;
-  username?: string | null;
-  email?: string | null; // Added email to user profile data
-  phoneNumber?: string | null; // Added phone number
+  username: string; // Made username non-optional for consistency
+  email?: string | null;
+  phoneNumber?: string | null;
   avatarUrl?: string | null;
   dataAiHint?: string; // For placeholder images on avatars
   bio?: string | null;
@@ -29,7 +29,7 @@ export interface Post {
   likesCount: number;
   commentsCount: number;
   viewsCount?: number;
-  timestamp: string; // Or Date object, string for simplicity in mock data
+  timestamp: any; // Firestore Timestamp, will be Date or string on client
   isLiked?: boolean; // For like button state
   dataAiHint?: string; // For placeholder images
 }

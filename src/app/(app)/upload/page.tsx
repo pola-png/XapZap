@@ -11,10 +11,11 @@ import { ImagePlus, X, Send, Loader2, ArrowLeft, UserCircle, LogIn } from 'lucid
 import NextImage from 'next/image';
 import type { Post, User } from '@/lib/types';
 import Link from 'next/link';
-import { auth, storage } from '@/lib/firebase';
+import { auth, storage, db } from '@/lib/firebase';
 import type { User as FirebaseUser } from 'firebase/auth';
 import { onAuthStateChanged } from 'firebase/auth';
 import { ref as storageRef, uploadBytesResumable, getDownloadURL } from "firebase/storage";
+import { collection, addDoc, serverTimestamp } from "firebase/firestore";
 import { useToast } from "@/hooks/use-toast";
 
 export default function UploadPage() {
@@ -58,7 +59,6 @@ export default function UploadPage() {
           const reader = new FileReader();
           reader.onloadend = () => {
             newImagePreviews.push(reader.result as string);
-            // Batch update after processing all new valid files
             if (newImagePreviews.length === Math.min(files.length, allowedNewImages)) {
               setSelectedImages(prev => [...prev, ...newImagePreviews]);
               setImageFiles(prev => [...prev, ...newImageFileObjects]);
@@ -81,7 +81,7 @@ export default function UploadPage() {
             variant: "destructive"
         });
       }
-      event.target.value = ''; // Clear input to allow re-selecting same file if removed
+      event.target.value = '';
     }
   };
 
@@ -107,9 +107,13 @@ export default function UploadPage() {
 
     try {
       if (imageFiles.length > 0) {
-        const fileToUpload = imageFiles[0]; // Uploading only the first image for now
-        const imageStorageRef = storageRef(storage, `posts/${firebaseUser.uid}/${Date.now()}-${fileToUpload.name}`);
-        const uploadTask = uploadBytesResumable(imageStorageRef, fileToUpload);
+        const fileToUpload = imageFiles[0]; // Example: Uploading only the first image
+        const imageFileName = `${Date.now()}-${fileToUpload.name}`;
+        const imageStoragePath = `posts/${firebaseUser.uid}/${imageFileName}`;
+        const imageRef = storageRef(storage, imageStoragePath);
+        
+        toast({ title: "Uploading image...", description: "Please wait." });
+        const uploadTask = uploadBytesResumable(imageRef, fileToUpload);
 
         await new Promise<void>((resolve, reject) => {
           uploadTask.on('state_changed',
@@ -118,12 +122,13 @@ export default function UploadPage() {
               console.log('Upload is ' + progress + '% done');
             },
             (error) => {
-              console.error("Upload failed:", error);
+              console.error("Image upload failed:", error);
               toast({ title: "Image Upload Failed", description: error.message, variant: "destructive" });
               reject(error);
             },
             async () => {
               uploadedImageUrl = await getDownloadURL(uploadTask.snapshot.ref);
+              toast({ title: "Image Uploaded!", description: "Successfully uploaded your image." });
               resolve();
             }
           );
@@ -132,32 +137,53 @@ export default function UploadPage() {
 
       const postAuthor: User = {
           id: firebaseUser.uid,
-          name: firebaseUser.displayName || 'Anonymous User',
+          name: firebaseUser.displayName || firebaseUser.email?.split('@')[0] || 'Anonymous User',
           username: firebaseUser.email?.split('@')[0] || 'anonymous',
           avatarUrl: firebaseUser.photoURL || 'https://placehold.co/100x100.png',
           dataAiHint: 'profile picture'
       };
 
-      const newPost: Post = {
-        id: `post-${Date.now()}`,
-        author: postAuthor,
+      const postDataToSave = {
+        authorId: firebaseUser.uid,
+        authorName: postAuthor.name,
+        authorUsername: postAuthor.username,
+        authorAvatarUrl: postAuthor.avatarUrl,
         caption: caption.trim() || null,
-        imageUrl: uploadedImageUrl, 
+        imageUrl: uploadedImageUrl || null,
         likesCount: 0,
         commentsCount: 0,
-        timestamp: new Date().toISOString(),
-        isLiked: false,
+        viewsCount: 0,
+        timestamp: serverTimestamp(),
         dataAiHint: uploadedImageUrl ? 'user uploaded content' : 'text post',
       };
 
-      localStorage.setItem('newlyCreatedPost', JSON.stringify(newPost));
+      await addDoc(collection(db, "posts"), postDataToSave);
+
+      // For optimistic update on home page (can be removed if home page fetches directly)
+      const newPostForLocalStorage: Post = {
+        id: `local-${Date.now()}`, // Temporary local ID
+        author: postAuthor,
+        caption: postDataToSave.caption,
+        imageUrl: postDataToSave.imageUrl || undefined,
+        likesCount: 0,
+        commentsCount: 0,
+        viewsCount: 0,
+        timestamp: new Date().toISOString(), // Client-side timestamp for local version
+        isLiked: false,
+        dataAiHint: postDataToSave.dataAiHint,
+      };
+      localStorage.setItem('newlyCreatedPost', JSON.stringify(newPostForLocalStorage));
+      
       toast({ title: "Post Created!", description: "Your post has been successfully created." });
       router.push('/'); 
-    } catch (error) {
-      // Error is already toasted in upload promise or handled if not image related
+    } catch (error: any) {
       console.error("Post creation failed:", error);
+      toast({ title: "Post Creation Failed", description: error.message || "An unexpected error occurred.", variant: "destructive" });
     } finally {
       setIsPosting(false);
+      setCaption('');
+      setSelectedImages([]);
+      setImageFiles([]);
     }
   };
   
@@ -276,7 +302,7 @@ export default function UploadPage() {
                     className="sr-only"
                     disabled={isPosting || imageFiles.length >= 5}
                   />
-                   {imageFiles.length > 0 && imageFiles.length < 5 && ( // Hidden input for the "add more" button
+                   {imageFiles.length > 0 && imageFiles.length < 5 && (
                      <Input id="image-upload-more" type="file" accept="image/*" multiple onChange={handleImageChange} className="sr-only" disabled={isPosting || imageFiles.length >= 5} />
                    )}
                 <Button
