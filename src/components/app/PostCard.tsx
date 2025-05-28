@@ -1,15 +1,21 @@
 
 'use client';
 
-import type { Post, User } from '@/lib/types';
+import type { Post, User, VoiceNote } from '@/lib/types';
 import Image from 'next/image';
 import Link from 'next/link';
 import UserAvatar from '@/components/app/UserAvatar';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardFooter, CardHeader } from '@/components/ui/card';
-import { Heart, MessageCircle, Send, Bookmark, MoreHorizontal, BarChart2, PlayCircle, PauseCircle, Mic } from 'lucide-react';
+import {
+  Heart, MessageCircle, Send, Bookmark, MoreHorizontal, BarChart2,
+  PlayCircle, PauseCircle, Mic, UploadCloud, AlertTriangle
+} from 'lucide-react';
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter, DialogClose } from '@/components/ui/dialog';
+import { ScrollArea } from '@/components/ui/scroll-area';
+import { Textarea } from '@/components/ui/textarea';
 import { useState, useEffect, useRef } from 'react';
-import { cn } from '@/lib/utils';
+import { cn, formatCount } from '@/lib/utils';
 import { auth } from '@/lib/firebase'; 
 import type { User as FirebaseUser } from 'firebase/auth'; 
 import { onAuthStateChanged } from 'firebase/auth';
@@ -20,9 +26,10 @@ interface PostCardProps {
   post: Post;
 }
 
-export default function PostCard({ post }: PostCardProps) {
-  const [isLiked, setIsLiked] = useState(post.isLiked || false);
-  const [likesCount, setLikesCount] = useState(post.likesCount);
+export default function PostCard({ post: initialPost }: PostCardProps) {
+  const [post, setPost] = useState<Post>(initialPost);
+  const [isLiked, setIsLiked] = useState(initialPost.isLiked || false);
+  const [likesCount, setLikesCount] = useState(initialPost.likesCount);
   const [formattedTimestamp, setFormattedTimestamp] = useState('');
   const [currentUser, setCurrentUser] = useState<FirebaseUser | null>(null);
   const [isLoadingAuth, setIsLoadingAuth] = useState(true);
@@ -30,8 +37,17 @@ export default function PostCard({ post }: PostCardProps) {
   const { toast } = useToast();
   const router = useRouter();
 
-  const [isVoiceNotePlaying, setIsVoiceNotePlaying] = useState(false);
-  const [isRecordingComment, setIsRecordingComment] = useState(false);
+  const [isVoiceNotePlaying, setIsVoiceNotePlaying] = useState(false); // For the main post voice note
+  const [activePlayingVoiceNoteId, setActivePlayingVoiceNoteId] = useState<string | null>(null); // For voice notes in dialog
+
+  const [isVoiceNoteDialogOpen, setIsVoiceNoteDialogOpen] = useState(false);
+  const [isRecordingComment, setIsRecordingComment] = useState(false); // General recording state
+
+  useEffect(() => {
+    setPost(initialPost);
+    setIsLiked(initialPost.isLiked || false);
+    setLikesCount(initialPost.likesCount);
+  }, [initialPost]);
 
   useEffect(() => {
     const unsubscribe = onAuthStateChanged(auth, (user) => {
@@ -58,7 +74,7 @@ export default function PostCard({ post }: PostCardProps) {
   }, [post.timestamp]);
 
   const handleAuthenticationCheck = (actionDescription: string) => {
-    if (isLoadingAuth) { // Still loading auth state, defer action
+    if (isLoadingAuth) { 
         toast({
             title: "Loading...",
             description: "Please wait while we check your session.",
@@ -83,19 +99,19 @@ export default function PostCard({ post }: PostCardProps) {
     if (!handleAuthenticationCheck("like posts")) return;
     setIsLiked(!isLiked);
     setLikesCount(isLiked ? likesCount - 1 : likesCount + 1);
-     // In a real app, you'd also update this in your backend (Firestore)
+    // Update post state for optimistic UI
+    setPost(prevPost => ({ ...prevPost, isLiked: !isLiked, likesCount: isLiked ? prevPost.likesCount - 1 : prevPost.likesCount + 1 }));
   };
 
   const handleShare = () => {
     if (!handleAuthenticationCheck("share posts")) return;
-    // For a real share, you might use navigator.share if available or open a share modal
-    toast({ title: "Share Post", description: "Sharing options would appear here! (Simulated)" });
+    toast({ title: "Share Post (Simulated)", description: "Post shared successfully!" });
+     setPost(prevPost => ({ ...prevPost, shareCount: (prevPost.shareCount || 0) + 1 }));
   };
 
   const handleSave = () => {
     if (!handleAuthenticationCheck("save posts")) return;
-    // Toggle saved state and update backend
-    toast({ title: "Post Saved", description: "This post has been added to your saved items! (Simulated)" });
+    toast({ title: "Post Saved (Simulated)", description: "This post has been added to your saved items!" });
   };
 
   const handleCommentInputChange = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -105,7 +121,6 @@ export default function PostCard({ post }: PostCardProps) {
   const handleCommentSubmit = () => {
     if (!handleAuthenticationCheck("comment on posts")) return;
     if (!commentText.trim()) return;
-    // In a real app, submit the comment to your backend (Firestore)
     console.log("Comment submitted (simulated):", commentText); 
     setCommentText('');
     toast({ title: "Comment Posted (Simulated)", description: "Your comment has been posted." });
@@ -114,30 +129,48 @@ export default function PostCard({ post }: PostCardProps) {
   const handleCommentInputFocus = (e: React.FocusEvent<HTMLInputElement>) => {
     if (!currentUser && !isLoadingAuth) {
        if (!handleAuthenticationCheck("comment on posts")) {
-         e.target.blur(); // Prevent focus if redirecting
+         e.target.blur(); 
          return;
        }
     }
   };
 
-  const toggleVoiceNotePlay = () => {
+  const toggleMainVoiceNotePlay = () => {
     if (post.voiceNoteUrl) {
       setIsVoiceNotePlaying(!isVoiceNotePlaying);
-      console.log(isVoiceNotePlaying ? "Pausing" : "Playing" + " voice note (simulated):", post.voiceNoteUrl);
-       // Add actual audio playback logic here in a real app
+      console.log(isVoiceNotePlaying ? "Pausing" : "Playing" + " main voice note (simulated):", post.voiceNoteUrl);
     }
   };
 
-  const handleVoiceCommentRecord = () => {
-    if (!handleAuthenticationCheck("record voice comments")) return;
-    setIsRecordingComment(!isRecordingComment);
-    toast({ 
-        title: isRecordingComment ? "Voice Comment Recording Stopped (Simulated)" : "Voice Comment Recording Started (Simulated)", 
-        description: isRecordingComment ? "Recording would be saved/processed." : "Tap again to stop."
-    });
-    console.log(isRecordingComment ? "Stopping" : "Starting" + " voice comment recording (simulated)");
+  const handleVoiceNoteDialogToggle = () => {
+    if (!handleAuthenticationCheck("view voice notes")) return;
+    setIsVoiceNoteDialogOpen(!isVoiceNoteDialogOpen);
+  };
+  
+  const handleIndividualVoiceNotePlayToggle = (vnId: string) => {
+    setActivePlayingVoiceNoteId(prevId => prevId === vnId ? null : vnId);
+    // Add actual audio play logic here
+    console.log(activePlayingVoiceNoteId === vnId ? "Pausing" : "Playing" + ` voice note ${vnId} (simulated)`);
   };
 
+  const handleLikeIndividualVoiceNote = (vnId: string) => {
+    if (!handleAuthenticationCheck("like voice notes")) return;
+    setPost(prevPost => ({
+      ...prevPost,
+      voiceNotes: prevPost.voiceNotes?.map(vn => 
+        vn.id === vnId 
+        ? { ...vn, isLiked: !vn.isLiked, likesCount: vn.isLiked ? vn.likesCount - 1 : vn.likesCount + 1 }
+        : vn
+      )
+    }));
+    toast({ title: "Voice Note Like Toggled (Simulated)" });
+  };
+
+  const handleReplyToIndividualVoiceNote = (vnId: string) => {
+     if (!handleAuthenticationCheck("reply to voice notes")) return;
+    toast({ title: "Reply to Voice Note (Simulated)", description: `Replying to voice note ${vnId}. Input would appear here.` });
+  };
+  
   const commentAuthor: User | null = currentUser ? {
     id: currentUser.uid,
     name: currentUser.displayName || 'User',
@@ -181,19 +214,19 @@ export default function PostCard({ post }: PostCardProps) {
             style={{ width: '100%', height: 'auto', objectFit: 'contain' }}
             data-ai-hint={post.dataAiHint}
             className="sm:rounded-none" 
-            priority={post.id === 'post1' || post.id === 'post2'} // Prioritize loading for early posts
+            priority={post.id === 'post1' || post.id === 'post2'} 
           />
         </div>
       )}
 
-      {post.voiceNoteUrl && (
+      {post.voiceNoteUrl && ( // Main voice note for the post
         <div className="px-3 sm:px-4 py-3">
-          <div className="flex items-center space-x-3 p-3 rounded-lg border bg-muted/50 hover:bg-muted transition-colors cursor-pointer" onClick={toggleVoiceNotePlay}>
+          <div className="flex items-center space-x-3 p-3 rounded-lg border bg-muted/50 hover:bg-muted transition-colors cursor-pointer" onClick={toggleMainVoiceNotePlay}>
             {isVoiceNotePlaying ? <PauseCircle className="h-8 w-8 text-primary" /> : <PlayCircle className="h-8 w-8 text-primary" />}
             <div className="flex-1">
-              <div className="text-sm font-medium">Voice Note</div>
+              <div className="text-sm font-medium">Voice Message</div>
               <div className="w-full bg-muted-foreground/20 h-1.5 rounded-full mt-1 overflow-hidden">
-                <div className={cn("h-full bg-primary transition-all duration-300", isVoiceNotePlaying ? "w-1/2" : "w-0")}></div> {/* Visual simulation of progress */}
+                <div className={cn("h-full bg-primary transition-all duration-300", isVoiceNotePlaying ? "w-1/2" : "w-0")}></div>
               </div>
             </div>
             {post.voiceNoteDuration && <span className="text-xs text-muted-foreground">{post.voiceNoteDuration}</span>}
@@ -202,69 +235,75 @@ export default function PostCard({ post }: PostCardProps) {
       )}
 
       <CardContent className="p-3 sm:p-4 space-y-3">
-        <div className="flex items-center space-x-1 sm:space-x-2 text-muted-foreground">
+        <div className="flex items-center space-x-1 sm:space-x-1.5 text-muted-foreground">
           <Button
             variant="ghost"
             onClick={handleLike}
             className={cn(
-              "flex items-center p-1 h-auto -ml-1.5 group rounded-full hover:bg-pink-100 dark:hover:bg-pink-900/30",
+              "flex items-center p-1.5 h-auto rounded-full hover:bg-pink-100 dark:hover:bg-pink-900/30 group",
               isLiked ? "text-pink-600 dark:text-pink-500" : "text-muted-foreground hover:text-pink-600 dark:hover:text-pink-500"
             )}
             aria-pressed={isLiked}
           >
-            <Heart className={cn('h-5 w-5 sm:h-6 sm:w-6 mr-1.5', isLiked ? 'fill-current' : 'group-hover:fill-pink-500/50')} />
+            <Heart className={cn('h-5 w-5 sm:h-[22px] sm:w-[22px]', isLiked ? 'fill-current' : 'group-hover:fill-pink-500/50')} />
             {likesCount > 0 && (
-              <span className={cn("text-xs sm:text-sm font-medium", isLiked ? "" : "group-hover:text-pink-600 dark:group-hover:text-pink-500")}>
-                {likesCount.toLocaleString()}
+              <span className={cn("text-xs sm:text-sm font-medium ml-1.5", isLiked ? "" : "group-hover:text-pink-600 dark:group-hover:text-pink-500")}>
+                {formatCount(likesCount)}
               </span>
             )}
-            <span className="sr-only">Like post, {likesCount.toLocaleString()} likes</span>
+            <span className="sr-only">Like post, {formatCount(likesCount)} likes</span>
           </Button>
 
-          <Button variant="ghost" size="icon" className="p-1 h-auto rounded-full hover:bg-primary/10" onClick={() => {
-              if (currentUser) (document.getElementById(`comment-input-${post.id}`) as HTMLInputElement)?.focus();
-              else handleAuthenticationCheck("comment on posts");
+          <Button variant="ghost" size="icon" className="p-1.5 h-auto rounded-full hover:bg-primary/10" onClick={() => {
+              if (!handleAuthenticationCheck("comment on posts")) return;
+              (document.getElementById(`comment-input-${post.id}`) as HTMLInputElement)?.focus();
             }}
           >
-            <MessageCircle className="h-5 w-5 sm:h-6 sm:w-6" />
+            <MessageCircle className="h-5 w-5 sm:h-[22px] sm:w-[22px]" />
             <span className="sr-only">Comment</span>
           </Button>
           
-          {typeof post.viewsCount === 'number' && post.viewsCount > 0 && (
-            <div className="flex items-center text-muted-foreground p-1 h-auto text-xs sm:text-sm ml-1 sm:ml-0">
-              <BarChart2 className="h-4 w-4 sm:h-5 sm:w-5 mr-1" strokeWidth={1.5}/>
-              <span>{post.viewsCount.toLocaleString()}</span>
-              <span className="sr-only">{post.viewsCount.toLocaleString()} views</span>
-            </div>
-          )}
-
-          <Button variant="ghost" size="icon" onClick={handleVoiceCommentRecord} className={cn("p-1 h-auto rounded-full hover:bg-primary/10", isRecordingComment ? "text-primary" : "")}>
-            <Mic className={cn('h-5 w-5 sm:h-6 sm:w-6', isRecordingComment ? "fill-primary" : "")} />
-            <span className="sr-only">Record Voice Comment</span>
+          <Button variant="ghost" onClick={handleVoiceNoteDialogToggle} className="p-1.5 h-auto rounded-full hover:bg-primary/10 group">
+            <Mic className={cn('h-5 w-5 sm:h-[22px] sm:w-[22px]', isRecordingComment ? "text-primary fill-primary/20" : "text-muted-foreground group-hover:text-primary")} />
+             {(post.voiceNotesCount || (post.voiceNotes && post.voiceNotes.length > 0)) && (
+                <span className="text-xs sm:text-sm font-medium ml-1 text-muted-foreground group-hover:text-primary">
+                    {formatCount(post.voiceNotesCount || post.voiceNotes?.length || 0)}
+                </span>
+            )}
+            <span className="sr-only">Voice Notes</span>
           </Button>
 
-          <Button variant="ghost" size="icon" onClick={handleShare} className="p-1 h-auto rounded-full hover:bg-primary/10">
-            <Send className="h-5 w-5 sm:h-6 sm:w-6" />
+          {typeof post.viewsCount === 'number' && post.viewsCount > 0 && (
+            <div className="flex items-center text-muted-foreground p-1.5 h-auto text-xs sm:text-sm rounded-full">
+              <BarChart2 className="h-4 w-4 sm:h-5 sm:w-5 mr-1" strokeWidth={1.5}/>
+              <span>{formatCount(post.viewsCount)}</span>
+              <span className="sr-only">{formatCount(post.viewsCount)} views</span>
+            </div>
+          )}
+          
+          <Button variant="ghost" size="icon" onClick={handleShare} className="p-1.5 h-auto rounded-full hover:bg-primary/10 group">
+            <Send className="h-5 w-5 sm:h-[22px] sm:w-[22px] text-muted-foreground group-hover:text-primary" />
+            {post.shareCount && post.shareCount > 0 && (
+                <span className="text-xs sm:text-sm font-medium ml-1 text-muted-foreground group-hover:text-primary">
+                    {formatCount(post.shareCount)}
+                </span>
+            )}
             <span className="sr-only">Share</span>
           </Button>
 
           <div className="flex-grow" /> 
 
-          <Button variant="ghost" size="icon" onClick={handleSave} className="p-1 h-auto -mr-1.5 rounded-full hover:bg-primary/10">
-            <Bookmark className="h-5 w-5 sm:h-6 sm:w-6" />
+          <Button variant="ghost" size="icon" onClick={handleSave} className="p-1.5 h-auto -mr-1.5 rounded-full hover:bg-primary/10">
+            <Bookmark className="h-5 w-5 sm:h-[22px] sm:w-[22px]" />
             <span className="sr-only">Save</span>
           </Button>
         </div>
         
         {post.commentsCount > 0 && (
-            <Link 
-                href={`/post/${post.id}/comments`} 
-                className="text-sm text-muted-foreground block hover:underline"
-            >
-                View all {post.commentsCount.toLocaleString()} comment{post.commentsCount !== 1 ? 's' : ''}
+            <Link href={`/post/${post.id}/comments`} className="text-sm text-muted-foreground block hover:underline">
+                View all {formatCount(post.commentsCount)} comment{post.commentsCount !== 1 ? 's' : ''}
             </Link>
         )}
-         {/* Banner Ad Placeholder */}
         <div className="mt-3 p-3 bg-muted/40 border border-dashed border-muted-foreground/30 rounded-md text-center text-xs text-muted-foreground">
             Banner Ad Placeholder
         </div>
@@ -295,7 +334,76 @@ export default function PostCard({ post }: PostCardProps) {
           Post
         </Button>
       </CardFooter>
+
+      <Dialog open={isVoiceNoteDialogOpen} onOpenChange={setIsVoiceNoteDialogOpen}>
+        <DialogContent className="sm:max-w-[480px] p-0">
+          <DialogHeader className="p-6 pb-4">
+            <DialogTitle>Voice Notes for Post</DialogTitle>
+            <DialogDescription>Listen to voice notes or record your own.</DialogDescription>
+          </DialogHeader>
+          <ScrollArea className="max-h-[50vh] px-6">
+            <div className="space-y-4 pb-4">
+              {(post.voiceNotes && post.voiceNotes.length > 0) ? post.voiceNotes.map((vn) => (
+                <div key={vn.id} className="p-3 rounded-lg border bg-card flex flex-col space-y-2">
+                  <div className="flex items-center space-x-2">
+                    <UserAvatar user={vn.author} size="sm" />
+                    <div>
+                      <p className="text-xs font-medium">{vn.author.name}</p>
+                      <p className="text-xs text-muted-foreground">{new Date(vn.timestamp).toLocaleDateString()}</p>
+                    </div>
+                  </div>
+                  <div className="flex items-center space-x-2">
+                    <Button 
+                      variant="ghost" 
+                      size="icon" 
+                      className="h-9 w-9 text-primary"
+                      onClick={() => handleIndividualVoiceNotePlayToggle(vn.id)}
+                    >
+                      {activePlayingVoiceNoteId === vn.id ? <PauseCircle className="h-5 w-5"/> : <PlayCircle className="h-5 w-5"/>}
+                    </Button>
+                    <div className="flex-grow h-1.5 bg-muted-foreground/20 rounded-full overflow-hidden">
+                         <div className={cn("h-full bg-primary transition-all duration-300", activePlayingVoiceNoteId === vn.id ? "w-1/3" : "w-0")}></div>
+                    </div>
+                    <span className="text-xs text-muted-foreground">{vn.duration}</span>
+                  </div>
+                  <div className="flex items-center justify-start space-x-2 pt-1">
+                     <Button variant="ghost" size="sm" className="text-xs h-7 px-2" onClick={() => handleLikeIndividualVoiceNote(vn.id)}>
+                        <Heart className={cn("h-3.5 w-3.5 mr-1", vn.isLiked ? "fill-pink-500 text-pink-500" : "text-muted-foreground")} /> 
+                        {formatCount(vn.likesCount)}
+                    </Button>
+                    <Button variant="ghost" size="sm" className="text-xs h-7 px-2" onClick={() => handleReplyToIndividualVoiceNote(vn.id)}>
+                        Reply
+                    </Button>
+                  </div>
+                </div>
+              )) : (
+                <div className="text-center py-8 text-muted-foreground">
+                  <Mic className="h-10 w-10 mx-auto mb-2 opacity-50" />
+                  No voice notes yet. Be the first to add one!
+                </div>
+              )}
+            </div>
+          </ScrollArea>
+          <div className="p-6 border-t bg-muted/50">
+            <h3 className="text-sm font-medium mb-2">Record a new voice note</h3>
+            <div className="flex items-center space-x-3 p-3 rounded-lg border bg-background">
+                <Button variant="outline" size="icon" className="h-10 w-10 bg-primary text-primary-foreground hover:bg-primary/90">
+                    <Mic className="h-5 w-5" />
+                </Button>
+                <div className="flex-1 text-sm text-muted-foreground">
+                    Tap to start recording (Simulated)
+                </div>
+                 <Button size="sm" disabled>Post</Button>
+            </div>
+          </div>
+          <DialogFooter className="p-4 border-t">
+            <DialogClose asChild>
+              <Button type="button" variant="outline">Close</Button>
+            </DialogClose>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
     </Card>
   );
 }
-

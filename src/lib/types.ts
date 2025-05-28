@@ -4,7 +4,7 @@
 export interface User {
   id: string;
   name?: string | null;
-  username: string; // Made username non-optional for consistency
+  username: string; 
   email?: string | null;
   phoneNumber?: string | null;
   avatarUrl?: string | null;
@@ -18,17 +18,35 @@ export interface User {
   createdAt?: any; // For Firestore serverTimestamp, will be Date object on client
 }
 
+export interface VoiceNote {
+  id: string;
+  author: User;
+  url: string; // Mock URL for now
+  duration: string; // e.g., "0:45"
+  timestamp: string; // ISO string
+  likesCount: number;
+  isLiked?: boolean; // For client-side like state
+  // replies?: Comment[]; // Future: for replies to voice notes
+}
+
 export interface Post {
   id: string;
   author: User;
   caption?: string | null;
   imageUrl?: string | null;
   videoUrl?: string | null; // Future use
-  voiceNoteUrl?: string | null;
-  voiceNoteDuration?: string | null; // e.g., "0:45"
+  
+  // Voice note properties on the post itself (summary or primary voice note)
+  voiceNoteUrl?: string | null; 
+  voiceNoteDuration?: string | null; 
+
+  voiceNotes?: VoiceNote[]; // Array of distinct voice notes attached as comments/replies
+  voiceNotesCount?: number; // Denormalized count of voice notes
+
   likesCount: number;
   commentsCount: number;
   viewsCount?: number;
+  shareCount?: number; // For share icon count
   timestamp: any; // Firestore Timestamp, will be Date or string on client
   isLiked?: boolean; // For like button state
   dataAiHint?: string; // For placeholder images
