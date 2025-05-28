@@ -217,7 +217,7 @@ export default function PostCard({ post: initialPost }: PostCardProps) {
       )}
 
       {post.imageUrl && (
-        <div className="w-full bg-muted">
+         <div className="w-full bg-muted">
           <Image
             src={post.imageUrl}
             alt={post.caption || 'Post image'}
@@ -260,7 +260,7 @@ export default function PostCard({ post: initialPost }: PostCardProps) {
           >
             <Heart className={cn('h-[26px] w-[26px]', isLiked ? 'fill-current' : 'group-hover:fill-pink-500/20 dark:group-hover:fill-pink-500/30')} />
             {likesCount > 0 && (
-              <span className={cn("text-sm font-medium ml-1.5", isLiked ? "" : "group-hover:text-pink-600 dark:group-hover:text-pink-500")}>
+              <span className={cn("text-sm font-medium ml-1", isLiked ? "" : "group-hover:text-pink-600 dark:group-hover:text-pink-500")}>
                 {formatCount(likesCount)}
               </span>
             )}
@@ -280,7 +280,7 @@ export default function PostCard({ post: initialPost }: PostCardProps) {
           >
             <MessageCircle className="h-[26px] w-[26px] group-hover:fill-primary/20" />
             {typeof post.commentsCount === 'number' && post.commentsCount > 0 && (
-                <span className="text-sm font-medium ml-1.5">
+                <span className="text-sm font-medium ml-1">
                     {formatCount(post.commentsCount)}
                 </span>
             )}
@@ -297,7 +297,7 @@ export default function PostCard({ post: initialPost }: PostCardProps) {
           >
             <Mic className={cn('h-[26px] w-[26px] group-hover:fill-primary/20', isRecordingTextComment ? "text-primary fill-primary/20" : "")} />
              {(post.voiceNotesCount || (post.voiceNotes && post.voiceNotes.length > 0)) && (
-                <span className="text-sm font-medium ml-1.5">
+                <span className="text-sm font-medium ml-1">
                     {formatCount(post.voiceNotesCount || post.voiceNotes?.length || 0)}
                 </span>
             )}
@@ -310,7 +310,7 @@ export default function PostCard({ post: initialPost }: PostCardProps) {
                 "bg-slate-100 dark:bg-slate-800"
               )}
             >
-              <BarChart2 className="h-[26px] w-[26px] mr-1.5" strokeWidth={1.5}/>
+              <BarChart2 className="h-[26px] w-[26px] mr-1" strokeWidth={1.5}/>
               <span className="font-medium">{formatCount(post.viewsCount)}</span>
               <span className="sr-only">{formatCount(post.viewsCount)} views</span>
             </div>
@@ -326,7 +326,7 @@ export default function PostCard({ post: initialPost }: PostCardProps) {
           >
             <Send className="h-[26px] w-[26px] group-hover:fill-primary/20" />
             {post.shareCount && post.shareCount > 0 && (
-                <span className="text-sm font-medium ml-1.5">
+                <span className="text-sm font-medium ml-1">
                     {formatCount(post.shareCount)}
                 </span>
             )}
@@ -350,7 +350,7 @@ export default function PostCard({ post: initialPost }: PostCardProps) {
         
         {post.commentsCount > 0 && (
             <Link href={`/post/${post.id}/comments`} className="text-sm text-muted-foreground block hover:underline">
-                View all {formatCount(post.commentsCount)} comment{post.commentsCount !== 1 ? 's' : ''}
+                 View all {formatCount(post.commentsCount)} comment{post.commentsCount !== 1 ? 's' : ''}
             </Link>
         )}
         <div className="mt-3 p-3 bg-muted/40 border border-dashed border-muted-foreground/30 rounded-md text-center text-xs text-muted-foreground">
@@ -490,3 +490,4 @@ export default function PostCard({ post: initialPost }: PostCardProps) {
     </Card>
   );
 }
+
