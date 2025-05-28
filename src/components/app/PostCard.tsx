@@ -58,7 +58,7 @@ export default function PostCard({ post }: PostCardProps) {
   }, [post.timestamp]);
 
   const handleAuthenticationCheck = (actionDescription: string) => {
-    if (isLoadingAuth) return false; // Don't allow action if auth state is unknown
+    if (isLoadingAuth) return false; 
     if (!currentUser) {
       toast({ 
         title: "Authentication Required", 
@@ -76,20 +76,19 @@ export default function PostCard({ post }: PostCardProps) {
     if (!handleAuthenticationCheck("like posts")) return;
     setIsLiked(!isLiked);
     setLikesCount(isLiked ? likesCount - 1 : likesCount + 1);
+     // In a real app, you'd also update this in your backend (Firestore)
   };
 
   const handleShare = () => {
     if (!handleAuthenticationCheck("share posts")) return;
-    alert("Share action: Sharing options would appear here!");
-    // navigator.share({ title: 'Check out this post!', text: post.caption, url: window.location.href })
-    //   .then(() => console.log('Successful share'))
-    //   .catch((error) => console.log('Error sharing', error));
+    // For a real share, you might use navigator.share if available or open a share modal
+    toast({ title: "Share Post", description: "Sharing options would appear here! (Simulated)" });
   };
 
   const handleSave = () => {
     if (!handleAuthenticationCheck("save posts")) return;
-    alert("Save action: Post saved/unsaved!");
-    // Toggle saved state
+    // Toggle saved state and update backend
+    toast({ title: "Post Saved", description: "This post has been added to your saved items! (Simulated)" });
   };
 
   const handleCommentInputChange = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -99,6 +98,7 @@ export default function PostCard({ post }: PostCardProps) {
   const handleCommentSubmit = () => {
     if (!handleAuthenticationCheck("comment on posts")) return;
     if (!commentText.trim()) return;
+    // In a real app, submit the comment to your backend (Firestore)
     console.log("Comment submitted (simulated):", commentText); 
     setCommentText('');
     toast({ title: "Comment Posted (Simulated)", description: "Your comment has been posted." });
@@ -117,6 +117,7 @@ export default function PostCard({ post }: PostCardProps) {
     if (post.voiceNoteUrl) {
       setIsVoiceNotePlaying(!isVoiceNotePlaying);
       console.log(isVoiceNotePlaying ? "Pausing" : "Playing" + " voice note (simulated):", post.voiceNoteUrl);
+       // Add actual audio playback logic here in a real app
     }
   };
 
@@ -173,7 +174,7 @@ export default function PostCard({ post }: PostCardProps) {
             style={{ width: '100%', height: 'auto', objectFit: 'contain' }}
             data-ai-hint={post.dataAiHint}
             className="sm:rounded-none" 
-            priority={post.id === 'post1' || post.id === 'post2'}
+            priority={post.id === 'post1' || post.id === 'post2'} // Prioritize loading for early posts
           />
         </div>
       )}
@@ -193,47 +194,73 @@ export default function PostCard({ post }: PostCardProps) {
         </div>
       )}
 
-      <CardContent className="p-3 sm:p-4 space-y-2">
-        <div className="flex items-center space-x-2 sm:space-x-3 text-muted-foreground">
-          <Button variant="ghost" size="icon" onClick={handleLike} className="p-1 h-auto -ml-2">
-            <Heart className={cn('h-6 w-6', isLiked ? 'fill-red-500 text-red-500' : '')} />
-            <span className="sr-only">Like</span>
+      <CardContent className="p-3 sm:p-4 space-y-3"> {/* Increased space-y for better separation */}
+        <div className="flex items-center space-x-1 sm:space-x-2 text-muted-foreground">
+          {/* Like Button with Count */}
+          <Button
+            variant="ghost"
+            onClick={handleLike}
+            className={cn(
+              "flex items-center p-1 h-auto -ml-1.5 group rounded-full hover:bg-pink-100 dark:hover:bg-pink-900/30",
+              isLiked ? "text-pink-600 dark:text-pink-500" : "text-muted-foreground hover:text-pink-600 dark:hover:text-pink-500"
+            )}
+            aria-pressed={isLiked}
+            disabled={isLoadingAuth && !currentUser}
+          >
+            <Heart className={cn('h-5 w-5 sm:h-6 sm:w-6 mr-1.5', isLiked ? 'fill-current' : 'group-hover:fill-pink-500/50')} />
+            {likesCount > 0 && (
+              <span className={cn("text-xs sm:text-sm font-medium", isLiked ? "" : "group-hover:text-pink-600 dark:group-hover:text-pink-500")}>
+                {likesCount.toLocaleString()}
+              </span>
+            )}
+            <span className="sr-only">Like post, {likesCount.toLocaleString()} likes</span>
           </Button>
-          <Button variant="ghost" size="icon" className="p-1 h-auto" onClick={handleCommentInputFocus}>
-            <MessageCircle className="h-6 w-6" />
+
+          {/* Comment Button */}
+          <Button variant="ghost" size="icon" className="p-1 h-auto rounded-full hover:bg-primary/10" onClick={handleCommentInputFocus}  disabled={isLoadingAuth && !currentUser}>
+            <MessageCircle className="h-5 w-5 sm:h-6 sm:w-6" />
             <span className="sr-only">Comment</span>
           </Button>
-          <Button variant="ghost" size="icon" onClick={handleVoiceCommentRecord} className={cn("p-1 h-auto", isRecordingComment ? "text-primary" : "")}>
-            <Mic className={cn('h-6 w-6', isRecordingComment ? "fill-primary" : "")} />
+
+          {/* Voice Comment Button */}
+          <Button variant="ghost" size="icon" onClick={handleVoiceCommentRecord} className={cn("p-1 h-auto rounded-full hover:bg-primary/10", isRecordingComment ? "text-primary" : "")} disabled={isLoadingAuth && !currentUser}>
+            <Mic className={cn('h-5 w-5 sm:h-6 sm:w-6', isRecordingComment ? "fill-primary" : "")} />
             <span className="sr-only">Record Voice Comment</span>
           </Button>
-          <Button variant="ghost" size="icon" onClick={handleShare} className="p-1 h-auto">
-            <Send className="h-6 w-6" />
+          
+          {/* Views Display - BEFORE Share */}
+          {typeof post.viewsCount === 'number' && post.viewsCount > 0 && (
+            <div className="flex items-center text-muted-foreground p-1 h-auto text-xs sm:text-sm ml-1 sm:ml-0">
+              <BarChart2 className="h-4 w-4 sm:h-5 sm:w-5 mr-1" strokeWidth={1.5}/>
+              <span>{post.viewsCount.toLocaleString()}</span>
+              <span className="sr-only">{post.viewsCount.toLocaleString()} views</span>
+            </div>
+          )}
+
+          {/* Share Button */}
+          <Button variant="ghost" size="icon" onClick={handleShare} className="p-1 h-auto rounded-full hover:bg-primary/10" disabled={isLoadingAuth && !currentUser}>
+            <Send className="h-5 w-5 sm:h-6 sm:w-6" />
             <span className="sr-only">Share</span>
           </Button>
-          <div className="flex-grow" />
-          <Button variant="ghost" size="icon" onClick={handleSave} className="p-1 h-auto -mr-2">
-            <Bookmark className="h-6 w-6" />
+
+          <div className="flex-grow" /> {/* Spacer */}
+
+          {/* Save Button */}
+          <Button variant="ghost" size="icon" onClick={handleSave} className="p-1 h-auto -mr-1.5 rounded-full hover:bg-primary/10" disabled={isLoadingAuth && !currentUser}>
+            <Bookmark className="h-5 w-5 sm:h-6 sm:w-6" />
             <span className="sr-only">Save</span>
           </Button>
         </div>
         
+        {/* This div is no longer needed as likes and views are in the actions row
         <div className="flex items-center space-x-4 text-sm">
-            {likesCount > 0 && (
-                <p className="font-semibold">{likesCount.toLocaleString()} like{likesCount !== 1 ? 's' : ''}</p>
-            )}
-            {typeof post.viewsCount === 'number' && post.viewsCount > 0 && (
-                <div className="flex items-center text-muted-foreground">
-                    <BarChart2 className="h-4 w-4 mr-1" strokeWidth={2}/>
-                    <span>{post.viewsCount.toLocaleString()} view{post.viewsCount !== 1 ? 's' : ''}</span>
-                </div>
-            )}
         </div>
+        */}
 
         {post.commentsCount > 0 && (
-            <Link href={`/post/${post.id}/comments`} legacyBehavior>
-                <a className="text-sm text-muted-foreground mt-1 block hover:underline">
-                    View all {post.commentsCount} comment{post.commentsCount !== 1 ? 's' : ''}
+            <Link href={`/post/${post.id}/comments`} legacyBehavior> {/* In a real app, this might be /posts/${post.id} */}
+                <a className="text-sm text-muted-foreground block hover:underline">
+                    View all {post.commentsCount.toLocaleString()} comment{post.commentsCount !== 1 ? 's' : ''}
                 </a>
             </Link>
         )}
@@ -250,7 +277,7 @@ export default function PostCard({ post }: PostCardProps) {
         
         <input
           type="text"
-          placeholder={currentUser ? (isRecordingComment ? "Recording voice comment..." : "Add a comment...") : "Sign in to comment..."}
+          placeholder={isLoadingAuth ? "Loading..." : (currentUser ? (isRecordingComment ? "Recording voice comment..." : "Add a comment...") : "Sign in to comment...")}
           className="flex-grow bg-transparent text-sm outline-none placeholder-muted-foreground border-none focus:ring-0"
           value={commentText}
           onChange={handleCommentInputChange}
@@ -270,3 +297,4 @@ export default function PostCard({ post }: PostCardProps) {
     </Card>
   );
 }
+
