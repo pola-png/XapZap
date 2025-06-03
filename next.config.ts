@@ -28,9 +28,10 @@ const nextConfig: NextConfig = {
         hostname: 'firebasestorage.googleapis.com',
         port: '',
         pathname: '/**',
-      }
-      // If the error persists, the problematic hostname needs to be added here.
-      // Example:
+      },
+      // If the "Invalid src prop" error for next/image persists,
+      // please find the EXACT hostname in the browser console error message
+      // and add it here. For example:
       // {
       //   protocol: 'https',
       //   hostname: 'ACTUAL_HOSTNAME_FROM_ERROR.com',
