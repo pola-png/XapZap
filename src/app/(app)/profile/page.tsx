@@ -27,10 +27,11 @@ export default function ProfilePage({ children }: { children: ReactNode }) {
   const [profileData, setProfileData] = useState<User | null>(null);
   const [isLoadingAuth, setIsLoadingAuth] = useState(true);
   const [isLoadingProfile, setIsLoadingProfile] = useState(false);
+  const [activeTab, setActiveTab] = useState('posts'); // Initialize with a default
 
   useEffect(() => {
     const unsubscribe = onAuthStateChanged(auth, async (user) => {
-      setIsLoadingAuth(true); // Start auth loading
+      setIsLoadingAuth(true); 
       setFirebaseUser(user);
       if (user) {
         setIsLoadingProfile(true);
@@ -39,21 +40,17 @@ export default function ProfilePage({ children }: { children: ReactNode }) {
           const userDocSnap = await getDoc(userDocRef);
 
           if (userDocSnap.exists()) {
-            const fetchedData = userDocSnap.data() as User; // Assume User type matches Firestore structure
+            const fetchedData = userDocSnap.data() as User; 
             setProfileData({
               ...fetchedData,
-              id: user.uid, // Ensure id is from auth
-              isCurrentUser: true, // This is the logged-in user's profile
-              // Use Firebase Auth data as fallback if specific fields are missing in Firestore
+              id: user.uid, 
+              isCurrentUser: true, 
               name: fetchedData.name || user.displayName,
               username: fetchedData.username || user.email?.split('@')[0] || 'user',
               avatarUrl: fetchedData.avatarUrl || user.photoURL || 'https://placehold.co/150x150.png',
             });
           } else {
-            // This case might happen if the user document wasn't created properly during sign-up
-            // Or if we are viewing a profile that doesn't exist (not applicable here yet)
             console.warn("User document not found in Firestore for UID:", user.uid);
-            // Fallback to creating a minimal profile from auth data if Firestore doc is missing
             setProfileData({
               id: user.uid,
               name: user.displayName || user.email?.split('@')[0] || 'New User',
@@ -79,7 +76,6 @@ export default function ProfilePage({ children }: { children: ReactNode }) {
             description: "Could not fetch your profile data. Please try again later.",
             variant: "destructive",
           });
-          // Fallback to auth data if Firestore fetch fails
            setProfileData({
               id: user.uid,
               name: user.displayName || user.email?.split('@')[0] || 'User',
@@ -96,28 +92,25 @@ export default function ProfilePage({ children }: { children: ReactNode }) {
           setIsLoadingProfile(false);
         }
       } else {
-        setProfileData(null); // Clear profile data if no user
-        setIsLoadingProfile(false); // Not loading profile if no user
+        setProfileData(null); 
+        setIsLoadingProfile(false); 
       }
-      setIsLoadingAuth(false); // Finish auth loading
+      setIsLoadingAuth(false); 
     });
     return () => unsubscribe();
   }, [toast]);
 
-  // Determine active tab based on pathname or query param for initial load
-  const getActiveTab = () => {
-    const tabFromQuery = searchParams.get('tab');
-    if (tabFromQuery && ['posts', 'followers', 'following'].includes(tabFromQuery)) return tabFromQuery;
-    if (pathname === '/profile' || pathname.startsWith('/profile/posts')) return 'posts';
-    if (pathname.startsWith('/profile/followers')) return 'followers';
-    if (pathname.startsWith('/profile/following')) return 'following';
-    return 'posts';
-  };
-  
-  const [activeTab, setActiveTab] = useState(getActiveTab());
 
   useEffect(() => {
-    setActiveTab(getActiveTab());
+    const determineTab = () => {
+      const tabFromQuery = searchParams.get('tab');
+      if (tabFromQuery && ['posts', 'followers', 'following'].includes(tabFromQuery)) return tabFromQuery;
+      if (pathname === '/profile' || pathname.startsWith('/profile/posts')) return 'posts';
+      if (pathname.startsWith('/profile/followers')) return 'followers';
+      if (pathname.startsWith('/profile/following')) return 'following';
+      return 'posts'; // Default fallback
+    };
+    setActiveTab(determineTab());
   }, [pathname, searchParams]);
 
   const handleTabChange = (value: string) => {
@@ -156,7 +149,7 @@ export default function ProfilePage({ children }: { children: ReactNode }) {
     );
   }
 
-  if (!profileData) { // Should ideally not happen if firebaseUser exists and not isLoadingProfile
+  if (!profileData) { 
      return (
       <div className="flex flex-col items-center justify-center h-[calc(100vh-128px)]">
         <UserCircle className="h-16 w-16 text-muted-foreground/30 mb-4" />
@@ -244,8 +237,4 @@ export default function ProfilePage({ children }: { children: ReactNode }) {
     </div>
   );
 }
-
-// Removed export of mockUserProfile, as it's no longer the primary source
-// export { mockUserProfileData as mockUserProfile };
-
     
