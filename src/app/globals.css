@@ -111,7 +111,7 @@
     @apply border-border;
   }
   body {
-    @apply bg-background text-foreground overflow-y-hidden; /* Added overflow-y-hidden */
+    @apply bg-background text-foreground; /* Removed overflow-y-hidden */
     font-feature-settings: "rlig" 1, "calt" 1; /* For Inter font */
   }
 }
@@ -124,3 +124,4 @@
   -ms-overflow-style: none;  /* IE and Edge */
   scrollbar-width: none;  /* Firefox */
 }
+

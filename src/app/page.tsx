@@ -263,7 +263,7 @@ export default function HomePage() {
 
   if (isLoading) {
     return (
-      <div className="flex flex-col flex-grow overflow-hidden"> {/* Added overflow-hidden */}
+      <div className="flex flex-col flex-1 min-h-0"> {/* Ensure this div can shrink and grow */}
         <header className="flex items-center justify-between p-3 border-b bg-background/95 backdrop-blur-sm z-10 sticky top-0">
           <h1 className="text-xl font-bold text-primary">XapZap</h1>
           <div className="flex items-center space-x-1">
@@ -275,9 +275,8 @@ export default function HomePage() {
             </Button>
           </div>
         </header>
-        <div className="flex-grow flex justify-center">
-          <div className="w-full max-w-xl flex flex-col flex-grow">
-            <Tabs defaultValue="foryou" className="w-full flex flex-col flex-grow">
+        <div className="w-full max-w-xl mx-auto flex flex-col flex-1 min-h-0"> {/* Centered content, flex properties */}
+            <Tabs defaultValue="foryou" className="w-full flex flex-col flex-1 min-h-0"> {/* Flex properties */}
               <div className="p-3 border-b bg-background">
                 <TabsList className="grid w-full grid-cols-2 h-11">
                   <TabsTrigger value="foryou" className="h-full text-sm">
@@ -288,7 +287,6 @@ export default function HomePage() {
                   </TabsTrigger>
                 </TabsList>
               </div>
-              {/* Using TabsContent for loading state for consistency */}
               <TabsContent value="foryou" className="flex-1 flex flex-col min-h-0">
                 <ScrollArea className="flex-1 bg-slate-50 dark:bg-zinc-900/50" hideScrollbar>
                   <div className="divide-y divide-border">
@@ -317,15 +315,19 @@ export default function HomePage() {
                   </div>
                 </ScrollArea>
               </TabsContent>
+               <TabsContent value="trending" className="flex-1 flex flex-col min-h-0">
+                 <ScrollArea className="flex-1 bg-slate-50 dark:bg-zinc-900/50" hideScrollbar>
+                   <div className="text-center py-10 flex-1">Trending Posts Placeholder</div>
+                 </ScrollArea>
+              </TabsContent>
             </Tabs>
           </div>
-        </div>
       </div>
     );
   }
 
   return (
-    <div className="flex flex-col flex-grow overflow-hidden"> {/* Added overflow-hidden */}
+    <div className="flex flex-col flex-1 min-h-0"> {/* Outermost div takes available space and can shrink/grow */}
       <header className="flex items-center justify-between p-3 border-b bg-background/95 backdrop-blur-sm z-10 sticky top-0">
         <h1 className="text-xl font-bold text-primary">XapZap</h1>
         <div className="flex items-center space-x-1">
@@ -337,9 +339,8 @@ export default function HomePage() {
           </Button>
         </div>
       </header>
-      <div className="flex-grow flex justify-center"> 
-        <div className="w-full max-w-xl flex flex-col flex-grow"> 
-          <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full flex flex-col flex-grow">
+      <div className="w-full max-w-xl mx-auto flex flex-col flex-1 min-h-0"> {/* Centered content, allows shrinking/growing */}
+          <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full flex flex-col flex-1 min-h-0"> {/* Tabs also flex */}
             <div className="p-3 border-b bg-background">
               <TabsList className="grid w-full grid-cols-2 h-11">
                 <TabsTrigger value="foryou" className="h-full text-sm data-[state=active]:text-primary data-[state=active]:font-semibold">
@@ -361,7 +362,7 @@ export default function HomePage() {
                     </div>
                   </ScrollArea>
                 ) : (
-                  <div className="flex flex-col items-center justify-center flex-1 text-center p-6"> {/* Use flex-1 here */}
+                  <div className="flex flex-col items-center justify-center flex-1 text-center p-6">
                     <Users className="h-16 w-16 text-muted-foreground/50 mb-4" />
                     <h3 className="text-xl font-semibold">Welcome to XapZap!</h3>
                     <p className="text-muted-foreground mt-2 mb-6">
@@ -379,12 +380,12 @@ export default function HomePage() {
               <TabsContent value="trending" className="flex-1 flex flex-col min-h-0">
                 {posts.length > 0 ? (
                    <ScrollArea className="flex-1 bg-slate-50 dark:bg-zinc-900/50" hideScrollbar>
-                    {posts.slice(0,3).reverse().map((post) => ( // Show fewer, reversed posts for "Trending" for now
+                    {posts.slice(0,3).reverse().map((post) => ( 
                       <PostCard key={`trending-${post.id}`} post={post} />
                     ))}
                   </ScrollArea>
                 ) : (
-                  <div className="flex flex-col items-center justify-center flex-1 text-center p-6"> {/* Use flex-1 here */}
+                  <div className="flex flex-col items-center justify-center flex-1 text-center p-6">
                     <TrendingUp className="h-16 w-16 text-muted-foreground/50 mb-4" />
                     <h3 className="text-xl font-semibold">No Trending Posts Yet</h3>
                     <p className="text-muted-foreground mt-2 mb-6">
@@ -395,7 +396,7 @@ export default function HomePage() {
               </TabsContent>
           </Tabs>
         </div>
-      </div>
     </div>
   );
 }
+

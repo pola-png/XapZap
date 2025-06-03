@@ -21,7 +21,7 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="en" suppressHydrationWarning className={`${inter.variable} font-sans`}>
+    <html lang="en" suppressHydrationWarning className={`${inter.variable} font-sans scrollbar-hide`}>
       <head />
       <body>
         <div className="min-h-screen flex flex-col">
@@ -35,3 +35,4 @@ export default function RootLayout({
     </html>
   );
 }
+
