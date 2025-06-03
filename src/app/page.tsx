@@ -14,6 +14,8 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { auth } from '@/lib/firebase';
 import type { User as FirebaseUser } from 'firebase/auth';
 import { onAuthStateChanged } from 'firebase/auth';
+import { cn } from '@/lib/utils';
+
 
 const generateMockComments = (postId: string, baseTimestamp: Date): Comment[] => {
   const users: User[] = [
@@ -209,10 +211,12 @@ export default function HomePage() {
   const [isLoading, setIsLoading] = useState(true);
   const [activeTab, setActiveTab] = useState('foryou');
   const [currentUser, setCurrentUser] = useState<FirebaseUser | null>(null);
+  const [generalNotificationCount, setGeneralNotificationCount] = useState(7); // Mock count for header Bell icon
 
   useEffect(() => {
     const unsubscribe = onAuthStateChanged(auth, (user) => {
       setCurrentUser(user);
+      // In a real app, fetch generalNotificationCount for the user here
     });
     return () => unsubscribe();
   }, []);
@@ -261,22 +265,32 @@ export default function HomePage() {
     return () => clearTimeout(timer);
   }, [currentUser]);
 
+  const renderHeaderBadge = (count: number) => {
+    if (isLoading || count === 0) return null; // Also check isLoading for consistency
+    return (
+      <span className="absolute -top-0.5 -right-0.5 flex h-4 w-4 items-center justify-center rounded-full bg-red-500 text-xs font-bold text-white leading-none">
+        {count > 9 ? '9+' : count}
+      </span>
+    );
+  };
+
+
   if (isLoading) {
     return (
-      <div className="flex flex-col flex-1 min-h-0"> {/* Ensure this div can shrink and grow */}
+      <div className="flex flex-col flex-1 min-h-0 overflow-hidden">
         <header className="flex items-center justify-between p-3 border-b bg-background/95 backdrop-blur-sm z-10 sticky top-0">
           <h1 className="text-xl font-bold text-primary">XapZap</h1>
           <div className="flex items-center space-x-1">
             <Button variant="ghost" size="icon" className="h-9 w-9">
               <Search className="h-5 w-5" /> <span className="sr-only">Search</span>
             </Button>
-            <Button variant="ghost" size="icon" className="h-9 w-9">
-              <Bell className="h-5 w-5" /> <span className="sr-only">Notifications</span>
+            <Button variant="ghost" size="icon" className="h-9 w-9 relative">
+              <Bell className="h-5 w-5" /> {renderHeaderBadge(generalNotificationCount)} <span className="sr-only">Notifications</span>
             </Button>
           </div>
         </header>
-        <div className="w-full max-w-xl mx-auto flex flex-col flex-1 min-h-0"> {/* Centered content, flex properties */}
-            <Tabs defaultValue="foryou" className="w-full flex flex-col flex-1 min-h-0"> {/* Flex properties */}
+        <div className="w-full max-w-xl mx-auto flex flex-col flex-1 min-h-0">
+            <Tabs defaultValue="foryou" className="w-full flex flex-col flex-1 min-h-0">
               <div className="p-3 border-b bg-background">
                 <TabsList className="grid w-full grid-cols-2 h-11">
                   <TabsTrigger value="foryou" className="h-full text-sm">
@@ -327,20 +341,20 @@ export default function HomePage() {
   }
 
   return (
-    <div className="flex flex-col flex-1 min-h-0"> {/* Outermost div takes available space and can shrink/grow */}
+    <div className="flex flex-col flex-1 min-h-0 overflow-hidden"> 
       <header className="flex items-center justify-between p-3 border-b bg-background/95 backdrop-blur-sm z-10 sticky top-0">
         <h1 className="text-xl font-bold text-primary">XapZap</h1>
         <div className="flex items-center space-x-1">
           <Button variant="ghost" size="icon" className="h-9 w-9">
             <Search className="h-5 w-5" /> <span className="sr-only">Search</span>
           </Button>
-          <Button variant="ghost" size="icon" className="h-9 w-9">
-            <Bell className="h-5 w-5" /> <span className="sr-only">Notifications</span>
+          <Button variant="ghost" size="icon" className="h-9 w-9 relative">
+            <Bell className="h-5 w-5" /> {renderHeaderBadge(generalNotificationCount)} <span className="sr-only">Notifications</span>
           </Button>
         </div>
       </header>
-      <div className="w-full max-w-xl mx-auto flex flex-col flex-1 min-h-0"> {/* Centered content, allows shrinking/growing */}
-          <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full flex flex-col flex-1 min-h-0"> {/* Tabs also flex */}
+      <div className="w-full max-w-xl mx-auto flex flex-col flex-1 min-h-0">
+          <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full flex flex-col flex-1 min-h-0">
             <div className="p-3 border-b bg-background">
               <TabsList className="grid w-full grid-cols-2 h-11">
                 <TabsTrigger value="foryou" className="h-full text-sm data-[state=active]:text-primary data-[state=active]:font-semibold">
