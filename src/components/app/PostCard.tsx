@@ -11,7 +11,7 @@ import { Input } from '@/components/ui/input';
 import CommentItem from './CommentItem';
 import {
   Heart, MessageCircle, Send, Bookmark, MoreHorizontal, BarChart2,
-  PlayCircle, PauseCircle, Mic, StopCircle, UserPlus, Check
+  PlayCircle, PauseCircle, Mic, StopCircle
 } from 'lucide-react';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter, DialogClose, DialogTrigger } from '@/components/ui/dialog';
 import { ScrollArea } from '@/components/ui/scroll-area';
@@ -271,15 +271,7 @@ export default function PostCard({ post: initialPost }: PostCardProps) {
                 className="h-7 px-3 text-xs rounded-full"
                 onClick={handleFollowToggle}
             >
-                {isFollowedByCurrentUser ? (
-                    <>
-                        <Check className="h-3.5 w-3.5 mr-1" /> Following
-                    </>
-                ) : (
-                    <>
-                        <UserPlus className="h-3.5 w-3.5 mr-1" /> Follow
-                    </>
-                )}
+                {isFollowedByCurrentUser ? "Following" : "Follow"}
             </Button>
         )}
         <Button variant="ghost" size="icon" className="h-8 w-8 text-muted-foreground hover:text-foreground">
