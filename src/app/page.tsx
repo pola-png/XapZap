@@ -10,7 +10,7 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { PlusCircle, Search, Bell, Users, TrendingUp, Sparkles } from 'lucide-react';
 import Link from 'next/link';
 import { mockCurrentUser } from '@/lib/types';
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"; // Added TabsTrigger
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { auth } from '@/lib/firebase';
 import type { User as FirebaseUser } from 'firebase/auth';
 import { onAuthStateChanged } from 'firebase/auth';
@@ -263,7 +263,7 @@ export default function HomePage() {
 
   if (isLoading) {
     return (
-      <div className="flex flex-col flex-grow">
+      <div className="flex flex-col flex-grow overflow-hidden"> {/* Added overflow-hidden */}
         <header className="flex items-center justify-between p-3 border-b bg-background/95 backdrop-blur-sm z-10 sticky top-0">
           <h1 className="text-xl font-bold text-primary">XapZap</h1>
           <div className="flex items-center space-x-1">
@@ -288,32 +288,35 @@ export default function HomePage() {
                   </TabsTrigger>
                 </TabsList>
               </div>
-              <ScrollArea className="flex-1 bg-slate-50 dark:bg-zinc-900/50" hideScrollbar>
-                <div className="divide-y divide-border">
-                  {[1, 2, 3].map((i) => (
-                    <div key={i} className="p-4 space-y-3 animate-pulse bg-background">
-                      <div className="flex items-center space-x-3">
-                        <Skeleton className="h-10 w-10 rounded-full bg-muted" />
-                        <div className="space-y-1">
-                          <Skeleton className="h-4 w-32 rounded bg-muted" />
-                          <Skeleton className="h-3 w-20 rounded bg-muted" />
+              {/* Using TabsContent for loading state for consistency */}
+              <TabsContent value="foryou" className="flex-1 flex flex-col min-h-0">
+                <ScrollArea className="flex-1 bg-slate-50 dark:bg-zinc-900/50" hideScrollbar>
+                  <div className="divide-y divide-border">
+                    {[1, 2, 3].map((i) => (
+                      <div key={i} className="p-4 space-y-3 animate-pulse bg-background">
+                        <div className="flex items-center space-x-3">
+                          <Skeleton className="h-10 w-10 rounded-full bg-muted" />
+                          <div className="space-y-1">
+                            <Skeleton className="h-4 w-32 rounded bg-muted" />
+                            <Skeleton className="h-3 w-20 rounded bg-muted" />
+                          </div>
                         </div>
-                      </div>
-                      <Skeleton className="h-4 w-full rounded bg-muted" />
-                      <Skeleton className="min-h-[200px] w-full rounded-md bg-muted" />
-                      <div className="mt-1.5 space-y-2">
-                        <Skeleton className="h-8 w-full rounded bg-muted" />
-                        <div className="flex items-center space-x-4">
-                            <Skeleton className="h-4 w-16 rounded bg-muted" />
-                            <Skeleton className="h-4 w-16 rounded bg-muted" />
-                            <Skeleton className="h-4 w-16 rounded bg-muted" />
+                        <Skeleton className="h-4 w-full rounded bg-muted" />
+                        <Skeleton className="min-h-[200px] w-full rounded-md bg-muted" />
+                        <div className="mt-1.5 space-y-2">
+                          <Skeleton className="h-8 w-full rounded bg-muted" />
+                          <div className="flex items-center space-x-4">
+                              <Skeleton className="h-4 w-16 rounded bg-muted" />
+                              <Skeleton className="h-4 w-16 rounded bg-muted" />
+                              <Skeleton className="h-4 w-16 rounded bg-muted" />
+                          </div>
                         </div>
+                         <div className="mt-3 p-3 h-10 bg-muted/40 border border-dashed border-muted-foreground/30 rounded-md"></div>
                       </div>
-                       <div className="mt-3 p-3 h-10 bg-muted/40 border border-dashed border-muted-foreground/30 rounded-md"></div>
-                    </div>
-                  ))}
-                </div>
-              </ScrollArea>
+                    ))}
+                  </div>
+                </ScrollArea>
+              </TabsContent>
             </Tabs>
           </div>
         </div>
@@ -322,7 +325,7 @@ export default function HomePage() {
   }
 
   return (
-    <div className="flex flex-col flex-grow">
+    <div className="flex flex-col flex-grow overflow-hidden"> {/* Added overflow-hidden */}
       <header className="flex items-center justify-between p-3 border-b bg-background/95 backdrop-blur-sm z-10 sticky top-0">
         <h1 className="text-xl font-bold text-primary">XapZap</h1>
         <div className="flex items-center space-x-1">
@@ -347,7 +350,6 @@ export default function HomePage() {
                 </TabsTrigger>
               </TabsList>
             </div>
-
             
               <TabsContent value="foryou" className="flex-1 flex flex-col min-h-0">
                 {posts.length > 0 ? (
@@ -359,7 +361,7 @@ export default function HomePage() {
                     </div>
                   </ScrollArea>
                 ) : (
-                  <div className="flex flex-col items-center justify-center h-[calc(100vh-240px)] text-center p-6">
+                  <div className="flex flex-col items-center justify-center flex-1 text-center p-6"> {/* Use flex-1 here */}
                     <Users className="h-16 w-16 text-muted-foreground/50 mb-4" />
                     <h3 className="text-xl font-semibold">Welcome to XapZap!</h3>
                     <p className="text-muted-foreground mt-2 mb-6">
@@ -382,7 +384,7 @@ export default function HomePage() {
                     ))}
                   </ScrollArea>
                 ) : (
-                  <div className="flex flex-col items-center justify-center h-[calc(100vh-240px)] text-center p-6">
+                  <div className="flex flex-col items-center justify-center flex-1 text-center p-6"> {/* Use flex-1 here */}
                     <TrendingUp className="h-16 w-16 text-muted-foreground/50 mb-4" />
                     <h3 className="text-xl font-semibold">No Trending Posts Yet</h3>
                     <p className="text-muted-foreground mt-2 mb-6">
@@ -391,17 +393,9 @@ export default function HomePage() {
                   </div>
                 )}
               </TabsContent>
-            
           </Tabs>
         </div>
       </div>
     </div>
   );
 }
-
-
-    
-
-    
-
-    
