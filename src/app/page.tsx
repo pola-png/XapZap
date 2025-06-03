@@ -263,7 +263,7 @@ export default function HomePage() {
 
   if (isLoading) {
     return (
-      <div className="flex flex-col h-screen">
+      <div className="flex flex-col">
         <header className="flex items-center justify-between p-3 border-b bg-background/95 backdrop-blur-sm z-10 sticky top-0">
           <h1 className="text-xl font-bold text-primary">XapZap</h1>
           <div className="flex items-center space-x-1">
@@ -276,7 +276,7 @@ export default function HomePage() {
           </div>
         </header>
         <div className="flex-grow flex justify-center">
-          <div className="w-full max-w-xl flex flex-col h-full">
+          <div className="w-full max-w-xl flex flex-col">
             <Tabs defaultValue="foryou" className="w-full flex flex-col flex-grow">
               <div className="p-3 border-b bg-background">
                 <TabsList className="grid w-full grid-cols-2 h-11">
@@ -322,7 +322,7 @@ export default function HomePage() {
   }
 
   return (
-    <div className="flex flex-col h-screen">
+    <div className="flex flex-col">
       <header className="flex items-center justify-between p-3 border-b bg-background/95 backdrop-blur-sm z-10 sticky top-0">
         <h1 className="text-xl font-bold text-primary">XapZap</h1>
         <div className="flex items-center space-x-1">
@@ -335,7 +335,7 @@ export default function HomePage() {
         </div>
       </header>
       <div className="flex-grow flex justify-center"> 
-        <div className="w-full max-w-xl flex flex-col h-full"> 
+        <div className="w-full max-w-xl flex flex-col"> 
           <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full flex flex-col flex-grow">
             <div className="p-3 border-b bg-background">
               <TabsList className="grid w-full grid-cols-2 h-11">
@@ -396,3 +396,6 @@ export default function HomePage() {
     </div>
   );
 }
+
+
+    
