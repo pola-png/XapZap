@@ -9,201 +9,14 @@ import { ScrollArea } from '@/components/ui/scroll-area';
 import { Skeleton } from '@/components/ui/skeleton';
 import { PlusCircle, Search, Bell, Users, TrendingUp, Sparkles } from 'lucide-react';
 import Link from 'next/link';
-import { mockCurrentUser } from '@/lib/types';
+import { mockCurrentUser } from '@/lib/types'; // Still used for current user context in comments, etc.
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { auth } from '@/lib/firebase';
+import { auth, db } from '@/lib/firebase';
 import type { User as FirebaseUser } from 'firebase/auth';
 import { onAuthStateChanged } from 'firebase/auth';
+import { collection, query, orderBy, getDocs, Timestamp } from 'firebase/firestore';
+import { useToast } from '@/hooks/use-toast';
 import { cn } from '@/lib/utils';
-
-
-const generateMockComments = (postId: string, baseTimestamp: Date): Comment[] => {
-  const users: User[] = [
-    { id: 'user1', name: 'Alice Wonderland', username: 'alicew', avatarUrl: 'https://placehold.co/100x100.png', dataAiHint: 'woman smiling' },
-    { id: 'user2', name: 'Bob The Builder', username: 'bobuilds', avatarUrl: 'https://placehold.co/100x100.png', dataAiHint: 'man construction' },
-    mockCurrentUser,
-    { id: 'user3', name: 'Charlie Chaplin', username: 'charliec', avatarUrl: 'https://placehold.co/100x100.png', dataAiHint: 'vintage man' },
-  ];
-
-  return [
-    {
-      id: `comment-${postId}-1`,
-      author: users[0],
-      text: "This is a great post! Really insightful.",
-      timestamp: new Date(baseTimestamp.getTime() - 1000 * 60 * 60 * 2).toISOString(), // 2 hours before post
-      likesCount: 15,
-      isLiked: false,
-      replies: [
-        {
-          id: `reply-${postId}-1-1`,
-          author: users[1],
-          text: "I agree, learned a lot!",
-          timestamp: new Date(baseTimestamp.getTime() - 1000 * 60 * 60 * 1.5).toISOString(),
-          likesCount: 5,
-          isLiked: true,
-        },
-        {
-          id: `reply-${postId}-1-2`,
-          author: users[2], // mockCurrentUser
-          text: "Thanks for sharing your thoughts, Bob!",
-          timestamp: new Date(baseTimestamp.getTime() - 1000 * 60 * 60 * 1).toISOString(),
-          likesCount: 2,
-          isLiked: false,
-          replies: [
-            {
-              id: `reply-${postId}-1-2-1`,
-              author: users[1],
-              text: "Anytime, Alex!",
-              timestamp: new Date(baseTimestamp.getTime() - 1000 * 60 * 30).toISOString(),
-              likesCount: 1,
-              isLiked: false,
-            }
-          ]
-        }
-      ]
-    },
-    {
-      id: `comment-${postId}-2`,
-      author: users[3],
-      text: "Could you elaborate on the second point?",
-      timestamp: new Date(baseTimestamp.getTime() - 1000 * 60 * 45).toISOString(), // 45 mins before post
-      likesCount: 8,
-      isLiked: false,
-    }
-  ];
-};
-
-
-const generateMockVoiceNotes = (postId: string, count: number): VoiceNote[] => {
-  const users: User[] = [
-    mockCurrentUser,
-    { id: 'user1', name: 'Alice W.', username: 'alicew', avatarUrl: 'https://placehold.co/100x100.png', dataAiHint: 'woman smiling' },
-    { id: 'user2', name: 'Bob B.', username: 'bobuilds', avatarUrl: 'https://placehold.co/100x100.png', dataAiHint: 'man construction' },
-  ];
-  return Array.from({ length: count }, (_, i) => {
-    const author = users[i % users.length];
-    const durationSeconds = Math.floor(Math.random() * 90) + 15; // 15s to 105s
-    return {
-      id: `vn-${postId}-${i + 1}`,
-      author,
-      url: `mock_voice_note_${postId}_${i + 1}.mp3`,
-      duration: `${Math.floor(durationSeconds / 60)}:${(durationSeconds % 60).toString().padStart(2, '0')}`,
-      timestamp: new Date(Date.now() - 3600000 * (i + 1)).toISOString(),
-      likesCount: Math.floor(Math.random() * 50),
-      isLiked: Math.random() > 0.7,
-    };
-  });
-};
-
-
-const initialMockPosts: Post[] = [
-  {
-    id: 'post1',
-    author: { id: 'user1', name: 'Alice Wonderland', username: 'alicew', avatarUrl: 'https://placehold.co/100x100.png', dataAiHint: 'woman smiling' },
-    caption: 'Beautiful day at the park! 🌳☀️ #nature #sunny #blessed. What a lovely experience, shared with friends and family. Enjoying the sunshine and fresh air.',
-    imageUrl: 'https://placehold.co/600x400.png',
-    dataAiHint: 'park landscape',
-    likesCount: 1250,
-    comments: generateMockComments('post1', new Date(Date.now() - 3600000 * 2)),
-    commentsCount: 2 + 2 + 1, // 2 top level, 2 replies to first, 1 reply to nested
-    viewsCount: 10520,
-    shareCount: 55,
-    savesCount: 22,
-    voiceNotesCount: 3,
-    voiceNotes: generateMockVoiceNotes('post1', 3),
-    timestamp: new Date(Date.now() - 3600000 * 2).toISOString(),
-    isLiked: false,
-    isSaved: false,
-  },
-  {
-    id: 'post2',
-    author: { id: 'user2', name: 'Bob The Builder', username: 'bobuilds', avatarUrl: 'https://placehold.co/100x100.png', dataAiHint: 'man construction' },
-    caption: 'Just finished a new project. Feeling accomplished! 🔨 #DIY #construction. This took a lot of effort but the result is fantastic.',
-    imageUrl: 'https://placehold.co/600x450.png',
-    dataAiHint: 'tools workshop',
-    likesCount: 2300000, 
-    comments: generateMockComments('post2', new Date(Date.now() - 3600000 * 5)).slice(0,1), // Fewer comments for this post
-    commentsCount: 1 + 2,
-    viewsCount: 24800,
-    shareCount: 120,
-    savesCount: 105,
-    voiceNotesCount: 0,
-    voiceNotes: [],
-    timestamp: new Date(Date.now() - 3600000 * 5).toISOString(),
-    isLiked: true,
-    isSaved: true,
-  },
-  {
-    id: 'post3',
-    author: { id: 'user3', name: 'Charlie Chaplin', username: 'charliec', avatarUrl: 'https://placehold.co/100x100.png', dataAiHint: 'vintage man' },
-    caption: 'A cup of coffee and a good book. Perfect morning. ☕📚',
-    imageUrl: 'https://placehold.co/600x400.png',
-    dataAiHint: 'coffee book',
-    likesCount: 98,
-    comments: [],
-    commentsCount: 0,
-    viewsCount: 870,
-    shareCount: 15,
-    savesCount: 5,
-    voiceNotesCount: 5,
-    voiceNotes: generateMockVoiceNotes('post3', 5),
-    timestamp: new Date(Date.now() - 3600000 * 24).toISOString(),
-    isLiked: false,
-    isSaved: false,
-  },
-   {
-    id: 'post4',
-    author: { id: 'user4', name: 'Diana Prince', username: 'dianap', avatarUrl: 'https://placehold.co/100x100.png', dataAiHint: 'woman hero' },
-    caption: 'Exploring new horizons. The world is full of wonders! 🌍✨ #travel #adventure',
-    imageUrl: 'https://placehold.co/600x420.png',
-    dataAiHint: 'mountain sunset',
-    likesCount: 1800,
-    comments: generateMockComments('post4', new Date(Date.now() - 3600000 * 48)),
-    commentsCount: 2+2+1,
-    viewsCount: 15000,
-    shareCount: 70,
-    savesCount: 30,
-    timestamp: new Date(Date.now() - 3600000 * 48).toISOString(),
-    isLiked: true,
-    isSaved: true,
-  },
-  {
-    id: 'post5-voicenote',
-    author: { id: 'user1', name: 'Alice Wonderland', username: 'alicew', avatarUrl: 'https://placehold.co/100x100.png', dataAiHint: 'woman smiling' },
-    caption: 'Quick update thought! Let me know what you think.',
-    voiceNoteUrl: 'mock_voice_note.mp3',
-    voiceNoteDuration: '0:32',
-    likesCount: 75,
-    comments: [],
-    commentsCount: 0,
-    viewsCount: 550,
-    shareCount: 5,
-    savesCount: 2,
-    voiceNotesCount: 2,
-    voiceNotes: generateMockVoiceNotes('post5-voicenote', 2),
-    timestamp: new Date(Date.now() - 3600000 * 3).toISOString(),
-    isLiked: false,
-    isSaved: false,
-  },
-  {
-    id: 'post6-image-and-voicenote',
-    author: { id: 'user2', name: 'Bob The Builder', username: 'bobuilds', avatarUrl: 'https://placehold.co/100x100.png', dataAiHint: 'man construction' },
-    caption: 'Explaining this blueprint. Check out the image and listen to my thoughts.',
-    imageUrl: 'https://placehold.co/600x300.png',
-    dataAiHint: 'blueprint technical',
-    voiceNoteUrl: 'mock_voice_note_2.mp3',
-    voiceNoteDuration: '1:15',
-    likesCount: 92,
-    comments: generateMockComments('post6', new Date(Date.now() - 3600000 * 8)).slice(0,1),
-    commentsCount: 1+2,
-    viewsCount: 980,
-    shareCount: 18,
-    savesCount: 12,
-    timestamp: new Date(Date.now() - 3600000 * 8).toISOString(),
-    isLiked: true,
-    isSaved: false,
-  },
-];
 
 
 export default function HomePage() {
@@ -211,62 +24,85 @@ export default function HomePage() {
   const [isLoading, setIsLoading] = useState(true);
   const [activeTab, setActiveTab] = useState('foryou');
   const [currentUser, setCurrentUser] = useState<FirebaseUser | null>(null);
-  const [generalNotificationCount, setGeneralNotificationCount] = useState(7); // Mock count for header Bell icon
+  const [generalNotificationCount, setGeneralNotificationCount] = useState(0); // Will be dynamic later
+  const { toast } = useToast();
 
   useEffect(() => {
     const unsubscribe = onAuthStateChanged(auth, (user) => {
       setCurrentUser(user);
-      // In a real app, fetch generalNotificationCount for the user here
+      // In a real app, fetch generalNotificationCount for the user here if it depends on auth state
+      // For now, we'll set a static mock count later or if there's an actual source for it.
     });
-    return () => unsubscribe();
+    // Simulate fetching initial notification count
+    const mockNotificationTimer = setTimeout(() => {
+        setGeneralNotificationCount(7);
+    }, 600);
+
+    return () => {
+        unsubscribe();
+        clearTimeout(mockNotificationTimer);
+    }
   }, []);
 
   useEffect(() => {
-    setIsLoading(true);
-    const timer = setTimeout(() => {
-      let currentPosts = [...initialMockPosts];
-      const newPostJson = localStorage.getItem('newlyCreatedPost');
-      if (newPostJson) {
-        try {
-          const newPost: Post = JSON.parse(newPostJson);
-          const postAuthor = newPost.author || (currentUser ? {
-            id: currentUser.uid,
-            name: currentUser.displayName || 'Anonymous User',
-            username: currentUser.email?.split('@')[0] || 'anonymous',
-            avatarUrl: currentUser.photoURL || mockCurrentUser.avatarUrl,
-            dataAiHint: 'profile picture'
-          } : mockCurrentUser );
+    const fetchPosts = async () => {
+      setIsLoading(true);
+      try {
+        const postsCollectionRef = collection(db, 'posts');
+        const q = query(postsCollectionRef, orderBy('timestamp', 'desc'));
+        const querySnapshot = await getDocs(q);
+        const fetchedPosts: Post[] = [];
 
-          const postWithCorrectAuthor: Post = {
-            ...newPost,
-            author: postAuthor,
-            timestamp: newPost.timestamp || new Date().toISOString(),
-            dataAiHint: newPost.dataAiHint || (newPost.imageUrl ? 'user uploaded' : 'text post'),
-            likesCount: newPost.likesCount || 0,
-            comments: newPost.comments || [],
-            commentsCount: newPost.commentsCount || 0,
-            viewsCount: newPost.viewsCount || 0,
-            shareCount: newPost.shareCount || 0,
-            savesCount: newPost.savesCount || 0,
-            voiceNotesCount: newPost.voiceNotesCount || 0,
-            voiceNotes: newPost.voiceNotes || [],
-            isSaved: newPost.isSaved || false,
+        querySnapshot.forEach((doc) => {
+          const data = doc.data();
+          const postAuthor: User = { // Construct author from post data
+            id: data.authorId,
+            name: data.authorName,
+            username: data.authorUsername,
+            avatarUrl: data.authorAvatarUrl,
+            dataAiHint: 'profile picture' // Default, can be refined if stored
           };
-          currentPosts = [postWithCorrectAuthor, ...currentPosts];
-          localStorage.removeItem('newlyCreatedPost');
-        } catch (error) {
-          console.error("Error parsing new post from localStorage:", error);
-        }
-      }
-      setPosts(currentPosts);
-      setIsLoading(false);
-    }, 500);
 
-    return () => clearTimeout(timer);
-  }, [currentUser]);
+          fetchedPosts.push({
+            id: doc.id,
+            author: postAuthor,
+            caption: data.caption || null,
+            imageUrl: data.imageUrl || null,
+            voiceNoteUrl: data.voiceNoteUrl || null,
+            voiceNoteDuration: data.voiceNoteDuration || null,
+            likesCount: data.likesCount || 0,
+            commentsCount: data.commentsCount || 0,
+            viewsCount: data.viewsCount || 0,
+            shareCount: data.shareCount || 0,
+            savesCount: data.savesCount || 0,
+            voiceNotesCount: data.voiceNotesCount || 0,
+            timestamp: data.timestamp instanceof Timestamp ? data.timestamp.toDate().toISOString() : new Date().toISOString(),
+            // comments and voiceNotes would typically be fetched on demand or with more complex queries for a feed
+            comments: [], // Initialize as empty for feed view
+            voiceNotes: [], // Initialize as empty for feed view
+            isLiked: false, // Default, would be user-specific
+            isSaved: false, // Default, would be user-specific
+            dataAiHint: data.dataAiHint || (data.imageUrl ? 'user content' : 'text post'),
+          } as Post);
+        });
+        setPosts(fetchedPosts);
+      } catch (error) {
+        console.error("Error fetching posts:", error);
+        toast({
+          title: "Error Fetching Feed",
+          description: "Could not load posts. Please try refreshing.",
+          variant: "destructive",
+        });
+      } finally {
+        setIsLoading(false);
+      }
+    };
+
+    fetchPosts();
+  }, [toast]); // Removed currentUser dependency for now to fetch general posts
 
   const renderHeaderBadge = (count: number) => {
-    if (isLoading || count === 0) return null; // Also check isLoading for consistency
+    if (isLoading || count === 0) return null;
     return (
       <span className="absolute -top-0.5 -right-0.5 flex h-4 w-4 items-center justify-center rounded-full bg-red-500 text-xs font-bold text-white leading-none">
         {count > 9 ? '9+' : count}
@@ -277,7 +113,7 @@ export default function HomePage() {
 
   if (isLoading) {
     return (
-      <div className="flex flex-col flex-1 min-h-0 overflow-hidden">
+      <div className="flex flex-col flex-1 min-h-0 h-full overflow-hidden">
         <header className="flex items-center justify-between p-3 border-b bg-background/95 backdrop-blur-sm z-10 sticky top-0">
           <h1 className="text-xl font-bold text-primary">XapZap</h1>
           <div className="flex items-center space-x-1">
@@ -341,7 +177,7 @@ export default function HomePage() {
   }
 
   return (
-    <div className="flex flex-col flex-1 min-h-0 overflow-hidden"> 
+    <div className="flex flex-col flex-1 min-h-0 h-full overflow-hidden"> 
       <header className="flex items-center justify-between p-3 border-b bg-background/95 backdrop-blur-sm z-10 sticky top-0">
         <h1 className="text-xl font-bold text-primary">XapZap</h1>
         <div className="flex items-center space-x-1">
@@ -394,9 +230,12 @@ export default function HomePage() {
               <TabsContent value="trending" className="flex-1 flex flex-col min-h-0">
                 {posts.length > 0 ? (
                    <ScrollArea className="flex-1 bg-slate-50 dark:bg-zinc-900/50" hideScrollbar>
-                    {posts.slice(0,3).reverse().map((post) => ( 
-                      <PostCard key={`trending-${post.id}`} post={post} />
-                    ))}
+                     <div className="divide-y divide-border">
+                        {/* For trending, show a subset or differently sorted posts. Here, just reversing a slice. */}
+                        {posts.slice(0, Math.min(5, posts.length)).reverse().map((post) => ( 
+                          <PostCard key={`trending-${post.id}`} post={post} />
+                        ))}
+                     </div>
                   </ScrollArea>
                 ) : (
                   <div className="flex flex-col items-center justify-center flex-1 text-center p-6">
@@ -414,3 +253,4 @@ export default function HomePage() {
   );
 }
 
+    
