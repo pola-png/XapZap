@@ -34,7 +34,7 @@ const nextConfig: NextConfig = {
       // and add it here. For example:
       // {
       //   protocol: 'https',
-      //   hostname: 'ACTUAL_HOSTNAME_FROM_ERROR.com',
+      //   hostname: 'ACTUAL_HOSTNAME_FROM_ERROR.com', // Replace with the actual hostname
       //   port: '',
       //   pathname: '/**',
       // }
