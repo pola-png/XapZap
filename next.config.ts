@@ -15,29 +15,29 @@ const nextConfig: NextConfig = {
         protocol: 'https',
         hostname: 'placehold.co',
         port: '',
-        pathname: '/**',
+        pathname: '/**', // Allow any path on this hostname
       },
       {
         protocol: 'https',
         hostname: 'firebasestorage.googleapis.com',
         port: '',
-        pathname: '/**',
+        pathname: '/**', // Allow any path on this hostname
       },
       {
-        protocol: 'http',
+        protocol: 'http', // Also allow http for firebase storage
         hostname: 'firebasestorage.googleapis.com',
         port: '',
-        pathname: '/**',
+        pathname: '/**', // Allow any path on this hostname
       },
-      // If the "Invalid src prop" error for next/image persists,
-      // please find the EXACT hostname in the browser console error message
-      // and add it here. For example:
+      // --- IMPORTANT: ADD THE PROBLEMATIC HOSTNAME FROM THE ERROR MESSAGE BELOW ---
+      // Example:
       // {
-      //   protocol: 'https',
-      //   hostname: 'ACTUAL_HOSTNAME_FROM_ERROR.com', // Replace with the actual hostname
-      //   port: '',
-      //   pathname: '/**',
-      // }
+      //   protocol: 'https', // or 'http'
+      //   hostname: 'ACTUAL_HOSTNAME_FROM_ERROR_MESSAGE.com', // Replace this with the hostname from your browser console error
+      //   port: '', // Usually empty, unless the URL has a specific port
+      //   pathname: '/**', // Usually '/**' to allow all paths from this host
+      // },
+      // ---------------------------------------------------------------------------
     ],
   },
   experimental: {
