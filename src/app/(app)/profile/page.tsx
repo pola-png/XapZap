@@ -8,56 +8,101 @@ import { Cog, UserPlus, Edit3, Share2, Settings, UserCircle, LogIn } from 'lucid
 import Link from 'next/link';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import type { User } from '@/lib/types';
-import { useState, useEffect } from 'react';
+import { useState, useEffect, type ReactNode } from 'react';
 import { Loader2 } from 'lucide-react';
-import { auth } from '@/lib/firebase';
+import { auth, db } from '@/lib/firebase';
 import type { User as FirebaseUser } from 'firebase/auth';
 import { onAuthStateChanged } from 'firebase/auth';
+import { doc, getDoc } from 'firebase/firestore';
+import { useToast } from '@/hooks/use-toast';
 
-// Mock current user data - this will be overridden by Firebase auth if user is logged in
-const mockUserProfileData: User = {
-  id: 'user-current-mock',
-  name: 'Alex Johnson', 
-  username: 'alexj_codes', 
-  avatarUrl: 'https://placehold.co/150x150.png',
-  dataAiHint: 'man portrait tech',
-  bio: "Frontend dev crafting beautiful UIs. Coffee enthusiast. Avid reader. Exploring the web, one component at a time. 🚀", 
-  postsCount: 37, 
-  followersCount: 256, 
-  followingCount: 112, 
-  isCurrentUser: true, // Assuming this page initially shows the current user's profile
-};
 
-export default function ProfilePage({ children }: { children: React.ReactNode }) {
+export default function ProfilePage({ children }: { children: ReactNode }) {
   const pathname = usePathname();
   const router = useRouter();
   const searchParams = useSearchParams();
+  const { toast } = useToast();
   
   const [firebaseUser, setFirebaseUser] = useState<FirebaseUser | null>(null);
   const [profileData, setProfileData] = useState<User | null>(null);
   const [isLoadingAuth, setIsLoadingAuth] = useState(true);
+  const [isLoadingProfile, setIsLoadingProfile] = useState(false);
 
   useEffect(() => {
-    const unsubscribe = onAuthStateChanged(auth, (user) => {
+    const unsubscribe = onAuthStateChanged(auth, async (user) => {
+      setIsLoadingAuth(true); // Start auth loading
       setFirebaseUser(user);
       if (user) {
-        // In a real app, fetch profileData from your backend using user.uid
-        // For now, we'll use mock data but mark it as the current user
-        setProfileData({
-          ...mockUserProfileData, // Use a copy of mock data
-          id: user.uid,
-          name: user.displayName || mockUserProfileData.name,
-          username: user.email?.split('@')[0] || mockUserProfileData.username,
-          avatarUrl: user.photoURL || mockUserProfileData.avatarUrl,
-          isCurrentUser: true, // This is the logged-in user's profile
-        });
+        setIsLoadingProfile(true);
+        try {
+          const userDocRef = doc(db, "users", user.uid);
+          const userDocSnap = await getDoc(userDocRef);
+
+          if (userDocSnap.exists()) {
+            const fetchedData = userDocSnap.data() as User; // Assume User type matches Firestore structure
+            setProfileData({
+              ...fetchedData,
+              id: user.uid, // Ensure id is from auth
+              isCurrentUser: true, // This is the logged-in user's profile
+              // Use Firebase Auth data as fallback if specific fields are missing in Firestore
+              name: fetchedData.name || user.displayName,
+              username: fetchedData.username || user.email?.split('@')[0] || 'user',
+              avatarUrl: fetchedData.avatarUrl || user.photoURL || 'https://placehold.co/150x150.png',
+            });
+          } else {
+            // This case might happen if the user document wasn't created properly during sign-up
+            // Or if we are viewing a profile that doesn't exist (not applicable here yet)
+            console.warn("User document not found in Firestore for UID:", user.uid);
+            // Fallback to creating a minimal profile from auth data if Firestore doc is missing
+            setProfileData({
+              id: user.uid,
+              name: user.displayName || user.email?.split('@')[0] || 'New User',
+              username: user.email?.split('@')[0] || `user_${user.uid.substring(0,5)}`,
+              avatarUrl: user.photoURL || 'https://placehold.co/150x150.png',
+              dataAiHint: 'profile default',
+              bio: "Welcome to XapZap! Update your profile.",
+              postsCount: 0,
+              followersCount: 0,
+              followingCount: 0,
+              isCurrentUser: true,
+            });
+            toast({
+              title: "Profile Incomplete",
+              description: "Your profile data is being set up. Some information might be default.",
+              variant: "default"
+            })
+          }
+        } catch (error) {
+          console.error("Error fetching user profile from Firestore:", error);
+          toast({
+            title: "Error Loading Profile",
+            description: "Could not fetch your profile data. Please try again later.",
+            variant: "destructive",
+          });
+          // Fallback to auth data if Firestore fetch fails
+           setProfileData({
+              id: user.uid,
+              name: user.displayName || user.email?.split('@')[0] || 'User',
+              username: user.email?.split('@')[0] || `user_${user.uid.substring(0,5)}`,
+              avatarUrl: user.photoURL || 'https://placehold.co/150x150.png',
+              dataAiHint: 'profile error',
+              bio: "Error loading bio.",
+              postsCount: 0,
+              followersCount: 0,
+              followingCount: 0,
+              isCurrentUser: true,
+            });
+        } finally {
+          setIsLoadingProfile(false);
+        }
       } else {
         setProfileData(null); // Clear profile data if no user
+        setIsLoadingProfile(false); // Not loading profile if no user
       }
-      setIsLoadingAuth(false);
+      setIsLoadingAuth(false); // Finish auth loading
     });
     return () => unsubscribe();
-  }, []);
+  }, [toast]);
 
   // Determine active tab based on pathname or query param for initial load
   const getActiveTab = () => {
@@ -80,7 +125,7 @@ export default function ProfilePage({ children }: { children: React.ReactNode })
     router.push(`/profile/${value}`, { scroll: false });
   };
 
-  if (isLoadingAuth) {
+  if (isLoadingAuth || (firebaseUser && isLoadingProfile)) {
     return (
       <div className="flex flex-col items-center justify-center h-[calc(100vh-128px)]">
         <Loader2 className="h-8 w-8 animate-spin text-primary" />
@@ -99,7 +144,7 @@ export default function ProfilePage({ children }: { children: React.ReactNode })
         </p>
         <div className="flex gap-4">
           <Button asChild size="lg" className="shadow-md">
-            <Link href="/auth/sign-in">
+            <Link href="/auth/sign-in?redirect=/profile">
               <LogIn className="mr-2 h-5 w-5" /> Sign In
             </Link>
           </Button>
@@ -111,11 +156,14 @@ export default function ProfilePage({ children }: { children: React.ReactNode })
     );
   }
 
-  if (!profileData) { // Should not happen if firebaseUser exists, but as a fallback
+  if (!profileData) { // Should ideally not happen if firebaseUser exists and not isLoadingProfile
      return (
       <div className="flex flex-col items-center justify-center h-[calc(100vh-128px)]">
-        <Loader2 className="h-8 w-8 animate-spin text-primary" />
-        <p className="ml-2 mt-2 text-muted-foreground">Loading profile data...</p>
+        <UserCircle className="h-16 w-16 text-muted-foreground/30 mb-4" />
+        <p className="text-muted-foreground">Could not load profile data.</p>
+         <Button variant="link" asChild className="mt-4">
+          <Link href="/">Go Home</Link>
+        </Button>
       </div>
     );
   }
@@ -125,10 +173,14 @@ export default function ProfilePage({ children }: { children: React.ReactNode })
     <div className="container mx-auto max-w-3xl px-0 md:px-4 py-0 md:py-4 flex flex-col min-h-[calc(100vh-64px)]">
       <div className="p-4">
         <div className="flex flex-col sm:flex-row items-center sm:items-start space-y-4 sm:space-y-0 sm:space-x-6 mb-6">
-          <UserAvatar user={profileData} size="xl" className="h-28 w-28 sm:h-36 sm:w-36 border-4 border-background shadow-lg ring-2 ring-primary" />
+          <UserAvatar 
+            user={profileData} 
+            size="xl" 
+            className="h-28 w-28 sm:h-36 sm:w-36 border-4 border-background shadow-lg ring-2 ring-primary"
+          />
           <div className="flex-1 text-center sm:text-left">
             <div className="flex items-center justify-center sm:justify-start space-x-3 mb-1 sm:mb-2">
-              <h1 className="text-2xl sm:text-3xl font-bold">{profileData.name}</h1>
+              <h1 className="text-2xl sm:text-3xl font-bold">{profileData.name || 'User'}</h1>
               {profileData.isCurrentUser && (
                 <Link href="/profile/settings" legacyBehavior>
                   <Button variant="ghost" size="icon" className="text-muted-foreground h-8 w-8 sm:h-9 sm:w-9">
@@ -138,7 +190,7 @@ export default function ProfilePage({ children }: { children: React.ReactNode })
                 </Link>
               )}
             </div>
-            <p className="text-base text-muted-foreground mb-2 sm:mb-3">@{profileData.username}</p>
+            <p className="text-base text-muted-foreground mb-2 sm:mb-3">@{profileData.username || 'username'}</p>
             {profileData.bio && <p className="text-sm mb-3 leading-relaxed max-w-md mx-auto sm:mx-0">{profileData.bio}</p>}
             
             <div className="flex justify-center sm:justify-start space-x-6 text-sm mb-4">
@@ -157,6 +209,12 @@ export default function ProfilePage({ children }: { children: React.ReactNode })
                 </Button>
               </div>
             )}
+            {/* Placeholder for non-current user follow button */}
+            {/* {!profileData.isCurrentUser && (
+              <Button size="sm" className="shadow-sm">
+                <UserPlus className="mr-2 h-4 w-4" /> Follow
+              </Button>
+            )} */}
           </div>
         </div>
       </div>
@@ -179,6 +237,7 @@ export default function ProfilePage({ children }: { children: React.ReactNode })
         </TabsList>
         
         <div className="flex-grow">
+            {/* Children (Posts, Followers, Following pages) will be rendered here by Next.js routing */}
             {children}
         </div>
       </Tabs>
@@ -186,6 +245,7 @@ export default function ProfilePage({ children }: { children: React.ReactNode })
   );
 }
 
-// Export a version of mockUserProfileData for sub-pages to potentially use if needed
-// although ideally sub-pages would also fetch their own data or receive it via props.
-export { mockUserProfileData as mockUserProfile };
+// Removed export of mockUserProfile, as it's no longer the primary source
+// export { mockUserProfileData as mockUserProfile };
+
+    
