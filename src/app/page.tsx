@@ -1,3 +1,4 @@
+
 'use client';
 
 import { useState, useEffect } from 'react';
@@ -110,6 +111,7 @@ const initialMockPosts: Post[] = [
     voiceNotes: generateMockVoiceNotes('post1', 3),
     timestamp: new Date(Date.now() - 3600000 * 2).toISOString(),
     isLiked: false,
+    isSaved: false,
   },
   {
     id: 'post2',
@@ -127,6 +129,7 @@ const initialMockPosts: Post[] = [
     voiceNotes: [],
     timestamp: new Date(Date.now() - 3600000 * 5).toISOString(),
     isLiked: true,
+    isSaved: true,
   },
   {
     id: 'post3',
@@ -144,6 +147,7 @@ const initialMockPosts: Post[] = [
     voiceNotes: generateMockVoiceNotes('post3', 5),
     timestamp: new Date(Date.now() - 3600000 * 24).toISOString(),
     isLiked: false,
+    isSaved: false,
   },
    {
     id: 'post4',
@@ -159,6 +163,7 @@ const initialMockPosts: Post[] = [
     savesCount: 30,
     timestamp: new Date(Date.now() - 3600000 * 48).toISOString(),
     isLiked: true,
+    isSaved: true,
   },
   {
     id: 'post5-voicenote',
@@ -176,6 +181,7 @@ const initialMockPosts: Post[] = [
     voiceNotes: generateMockVoiceNotes('post5-voicenote', 2),
     timestamp: new Date(Date.now() - 3600000 * 3).toISOString(),
     isLiked: false,
+    isSaved: false,
   },
   {
     id: 'post6-image-and-voicenote',
@@ -193,6 +199,7 @@ const initialMockPosts: Post[] = [
     savesCount: 12,
     timestamp: new Date(Date.now() - 3600000 * 8).toISOString(),
     isLiked: true,
+    isSaved: false,
   },
 ];
 
@@ -239,10 +246,11 @@ export default function HomePage() {
             savesCount: newPost.savesCount || 0,
             voiceNotesCount: newPost.voiceNotesCount || 0,
             voiceNotes: newPost.voiceNotes || [],
+            isSaved: newPost.isSaved || false,
           };
           currentPosts = [postWithCorrectAuthor, ...currentPosts];
           localStorage.removeItem('newlyCreatedPost');
-        } catch (error) { // Removed rogue 'M'
+        } catch (error) {
           console.error("Error parsing new post from localStorage:", error);
         }
       }
@@ -280,7 +288,7 @@ export default function HomePage() {
                   </TabsTrigger>
                 </TabsList>
               </div>
-              <ScrollArea className="flex-1 bg-slate-50 dark:bg-zinc-900/50">
+              <ScrollArea className="flex-1 bg-slate-50 dark:bg-zinc-900/50" hideScrollbar>
                 <div className="divide-y divide-border">
                   {[1, 2, 3].map((i) => (
                     <div key={i} className="p-4 space-y-3 animate-pulse bg-background">
@@ -340,7 +348,7 @@ export default function HomePage() {
               </TabsList>
             </div>
 
-            <ScrollArea className="flex-1 bg-slate-50 dark:bg-zinc-900/50">
+            <ScrollArea className="flex-1 bg-slate-50 dark:bg-zinc-900/50" hideScrollbar>
               <TabsContent value="foryou">
                 {posts.length > 0 ? (
                   <div className="divide-y divide-border">

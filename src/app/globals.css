@@ -115,3 +115,12 @@
     font-feature-settings: "rlig" 1, "calt" 1; /* For Inter font */
   }
 }
+
+/* Custom utility to hide scrollbars */
+.scrollbar-hide::-webkit-scrollbar {
+  display: none;
+}
+.scrollbar-hide {
+  -ms-overflow-style: none;  /* IE and Edge */
+  scrollbar-width: none;  /* Firefox */
+}
