@@ -21,13 +21,13 @@ const nextConfig: NextConfig = {
         protocol: 'https',
         hostname: 'firebasestorage.googleapis.com',
         port: '',
-        pathname: '/**', // Allow any path on this hostname
+        pathname: '/**', 
       },
       {
-        protocol: 'http', // Also allow http for firebase storage
+        protocol: 'http', 
         hostname: 'firebasestorage.googleapis.com',
         port: '',
-        pathname: '/**', // Allow any path on this hostname
+        pathname: '/**', 
       },
       // --- IMPORTANT: ADD THE PROBLEMATIC HOSTNAME FROM THE ERROR MESSAGE BELOW ---
       // Example:
