@@ -15,19 +15,19 @@ const nextConfig: NextConfig = {
         protocol: 'https',
         hostname: 'placehold.co',
         port: '',
-        pathname: '/**',
+        pathname: '/**', // Keep '/**' for placehold.co as it's a known pattern
       },
       {
         protocol: 'https',
         hostname: 'firebasestorage.googleapis.com',
         port: '',
-        pathname: '/**',
+        pathname: '**', // Changed from '/**' to '**'
       },
       {
         protocol: 'http',
         hostname: 'firebasestorage.googleapis.com',
         port: '',
-        pathname: '/**',
+        pathname: '**', // Changed from '/**' to '**'
       }
     ],
   },
