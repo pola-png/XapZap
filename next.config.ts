@@ -15,20 +15,28 @@ const nextConfig: NextConfig = {
         protocol: 'https',
         hostname: 'placehold.co',
         port: '',
-        pathname: '/**', 
+        pathname: '/**',
       },
       {
         protocol: 'https',
         hostname: 'firebasestorage.googleapis.com',
         port: '',
-        pathname: '/**', // Standardized to /**
+        pathname: '/**',
       },
       {
         protocol: 'http',
         hostname: 'firebasestorage.googleapis.com',
         port: '',
-        pathname: '/**', // Standardized to /**
+        pathname: '/**',
       }
+      // If the error persists, the problematic hostname needs to be added here.
+      // Example:
+      // {
+      //   protocol: 'https',
+      //   hostname: 'ACTUAL_HOSTNAME_FROM_ERROR.com',
+      //   port: '',
+      //   pathname: '/**',
+      // }
     ],
   },
   experimental: {
