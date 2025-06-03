@@ -10,7 +10,7 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { PlusCircle, Search, Bell, Users, TrendingUp, Sparkles } from 'lucide-react';
 import Link from 'next/link';
 import { mockCurrentUser } from '@/lib/types';
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"; // Added TabsTrigger
 import { auth } from '@/lib/firebase';
 import type { User as FirebaseUser } from 'firebase/auth';
 import { onAuthStateChanged } from 'firebase/auth';
@@ -263,7 +263,7 @@ export default function HomePage() {
 
   if (isLoading) {
     return (
-      <div className="flex flex-col">
+      <div className="flex flex-col flex-grow">
         <header className="flex items-center justify-between p-3 border-b bg-background/95 backdrop-blur-sm z-10 sticky top-0">
           <h1 className="text-xl font-bold text-primary">XapZap</h1>
           <div className="flex items-center space-x-1">
@@ -276,7 +276,7 @@ export default function HomePage() {
           </div>
         </header>
         <div className="flex-grow flex justify-center">
-          <div className="w-full max-w-xl flex flex-col">
+          <div className="w-full max-w-xl flex flex-col flex-grow">
             <Tabs defaultValue="foryou" className="w-full flex flex-col flex-grow">
               <div className="p-3 border-b bg-background">
                 <TabsList className="grid w-full grid-cols-2 h-11">
@@ -322,7 +322,7 @@ export default function HomePage() {
   }
 
   return (
-    <div className="flex flex-col">
+    <div className="flex flex-col flex-grow">
       <header className="flex items-center justify-between p-3 border-b bg-background/95 backdrop-blur-sm z-10 sticky top-0">
         <h1 className="text-xl font-bold text-primary">XapZap</h1>
         <div className="flex items-center space-x-1">
@@ -335,7 +335,7 @@ export default function HomePage() {
         </div>
       </header>
       <div className="flex-grow flex justify-center"> 
-        <div className="w-full max-w-xl flex flex-col"> 
+        <div className="w-full max-w-xl flex flex-col flex-grow"> 
           <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full flex flex-col flex-grow">
             <div className="p-3 border-b bg-background">
               <TabsList className="grid w-full grid-cols-2 h-11">
@@ -348,14 +348,16 @@ export default function HomePage() {
               </TabsList>
             </div>
 
-            <ScrollArea className="flex-1 bg-slate-50 dark:bg-zinc-900/50" hideScrollbar>
-              <TabsContent value="foryou">
+            
+              <TabsContent value="foryou" className="flex-1 flex flex-col min-h-0">
                 {posts.length > 0 ? (
-                  <div className="divide-y divide-border">
-                    {posts.map((post) => (
-                      <PostCard key={post.id} post={post} />
-                    ))}
-                  </div>
+                  <ScrollArea className="flex-1 bg-slate-50 dark:bg-zinc-900/50" hideScrollbar>
+                    <div className="divide-y divide-border">
+                      {posts.map((post) => (
+                        <PostCard key={post.id} post={post} />
+                      ))}
+                    </div>
+                  </ScrollArea>
                 ) : (
                   <div className="flex flex-col items-center justify-center h-[calc(100vh-240px)] text-center p-6">
                     <Users className="h-16 w-16 text-muted-foreground/50 mb-4" />
@@ -372,13 +374,13 @@ export default function HomePage() {
                   </div>
                 )}
               </TabsContent>
-              <TabsContent value="trending">
+              <TabsContent value="trending" className="flex-1 flex flex-col min-h-0">
                 {posts.length > 0 ? (
-                  <div className="divide-y divide-border">
+                   <ScrollArea className="flex-1 bg-slate-50 dark:bg-zinc-900/50" hideScrollbar>
                     {posts.slice(0,3).reverse().map((post) => ( // Show fewer, reversed posts for "Trending" for now
                       <PostCard key={`trending-${post.id}`} post={post} />
                     ))}
-                  </div>
+                  </ScrollArea>
                 ) : (
                   <div className="flex flex-col items-center justify-center h-[calc(100vh-240px)] text-center p-6">
                     <TrendingUp className="h-16 w-16 text-muted-foreground/50 mb-4" />
@@ -389,7 +391,7 @@ export default function HomePage() {
                   </div>
                 )}
               </TabsContent>
-            </ScrollArea>
+            
           </Tabs>
         </div>
       </div>
@@ -397,5 +399,9 @@ export default function HomePage() {
   );
 }
 
+
+    
+
+    
 
     
