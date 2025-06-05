@@ -107,34 +107,66 @@ export default function UploadPage() {
 
     try {
       if (imageFiles.length > 0) {
-        const fileToUpload = imageFiles[0]; // Example: Uploading only the first image
+        if (imageFiles.length > 1) {
+          toast({
+            title: "Multiple Images Selected",
+            description: "Only the first image will be uploaded for this post. Multi-image support is coming soon!",
+            duration: 7000, // Give a bit more time to read
+          });
+        }
+
+        const fileToUpload = imageFiles[0]; 
         const imageFileName = `${Date.now()}-${fileToUpload.name}`;
         const imageStoragePath = `posts/${firebaseUser.uid}/${imageFileName}`;
         const imageRef = storageRef(storage, imageStoragePath);
         
-        toast({ title: "Uploading image...", description: "Please wait." });
+        toast({ title: "Uploading image...", description: "Please wait. This may take a moment." });
         const uploadTask = uploadBytesResumable(imageRef, fileToUpload);
 
-        await new Promise<void>((resolve, reject) => {
-          uploadTask.on('state_changed',
-            (snapshot) => {
-              const progress = (snapshot.bytesTransferred / snapshot.totalBytes) * 100;
-              console.log('Upload is ' + progress + '% done');
-            },
-            (error) => {
-              console.error("Image upload failed:", error);
-              toast({ title: "Image Upload Failed", description: error.message, variant: "destructive" });
-              reject(error);
-            },
-            async () => {
-              uploadedImageUrl = await getDownloadURL(uploadTask.snapshot.ref);
-              toast({ title: "Image Uploaded!", description: "Successfully uploaded your image." });
-              resolve();
-            }
-          );
-        });
+        // Wrap upload in its own try-catch to handle its errors specifically
+        try {
+          await new Promise<void>((resolve, reject) => {
+            uploadTask.on('state_changed',
+              (snapshot) => {
+                const progress = (snapshot.bytesTransferred / snapshot.totalBytes) * 100;
+                console.log('Upload is ' + progress + '% done');
+                // Future enhancement: Update a progress bar UI element here
+              },
+              (error) => { // Firebase Storage upload error
+                console.error("Firebase Storage Upload Error:", error);
+                let errorMessage = "Image could not be uploaded. Please try again.";
+                switch (error.code) {
+                  case 'storage/unauthorized':
+                    errorMessage = "You don't have permission to upload images.";
+                    break;
+                  case 'storage/canceled':
+                    errorMessage = "Image upload was canceled.";
+                    break;
+                  case 'storage/unknown':
+                    errorMessage = "An unknown error occurred during image upload. Please check your network and try again.";
+                    break;
+                }
+                toast({ title: "Image Upload Failed", description: errorMessage, variant: "destructive" });
+                reject(error); // Reject the promise
+              },
+              async () => { // Upload successful
+                uploadedImageUrl = await getDownloadURL(uploadTask.snapshot.ref);
+                toast({ title: "Image Uploaded!", description: "Your image has been successfully uploaded." });
+                resolve();
+              }
+            );
+          });
+        } catch (imageUploadError) {
+          // This catch is for the promise rejection from image upload
+          console.error("Image upload process failed:", imageUploadError);
+          // The specific error toast is already shown in uploadTask's error handler.
+          // We just need to stop the posting process.
+          setIsPosting(false);
+          return; // Exit handleSubmit if image upload failed
+        }
       }
 
+      // If we reach here, image upload was successful OR no image was selected for upload.
       const postAuthor: User = {
           id: firebaseUser.uid,
           name: firebaseUser.displayName || firebaseUser.email?.split('@')[0] || 'Anonymous User',
@@ -149,7 +181,7 @@ export default function UploadPage() {
         authorUsername: postAuthor.username,
         authorAvatarUrl: postAuthor.avatarUrl,
         caption: caption.trim() || null,
-        imageUrl: uploadedImageUrl || null,
+        imageUrl: uploadedImageUrl || null, // Will be null if no image or if upload failed and we returned
         likesCount: 0,
         commentsCount: 0,
         viewsCount: 0,
@@ -159,16 +191,15 @@ export default function UploadPage() {
 
       await addDoc(collection(db, "posts"), postDataToSave);
 
-      // For optimistic update on home page (can be removed if home page fetches directly)
       const newPostForLocalStorage: Post = {
-        id: `local-${Date.now()}`, // Temporary local ID
+        id: `local-${Date.now()}`, 
         author: postAuthor,
         caption: postDataToSave.caption,
         imageUrl: postDataToSave.imageUrl || undefined,
         likesCount: 0,
         commentsCount: 0,
         viewsCount: 0,
-        timestamp: new Date().toISOString(), // Client-side timestamp for local version
+        timestamp: new Date().toISOString(),
         isLiked: false,
         dataAiHint: postDataToSave.dataAiHint,
       };
@@ -177,13 +208,23 @@ export default function UploadPage() {
       toast({ title: "Post Created!", description: "Your post has been successfully created." });
       router.push('/'); 
     } catch (error: any) {
-      console.error("Post creation failed:", error);
-      toast({ title: "Post Creation Failed", description: error.message || "An unexpected error occurred.", variant: "destructive" });
+      // This catch is for errors during Firestore 'addDoc' or other unexpected errors
+      // NOT for image upload errors if the specific catch for it was hit and returned.
+      console.error("Post creation process failed (e.g., Firestore error):", error);
+      toast({ title: "Post Creation Failed", description: error.message || "Could not save your post to the database.", variant: "destructive" });
     } finally {
+      // This will run even if we returned early from the image upload catch block,
+      // so ensure setIsPosting(false) was called there too.
       setIsPosting(false);
-      setCaption('');
-      setSelectedImages([]);
-      setImageFiles([]);
+      // Only clear form if post creation was fully successful or if image upload failed (and we returned)
+      // If Firestore save fails, user might want to retry without re-typing caption.
+      // For now, let's clear it, assuming router.push('/') indicates full success.
+      // If image upload fails, form won't clear here because we'd have returned.
+      if (uploadedImageUrl || imageFiles.length === 0) { // Clears if image uploaded or no image involved
+          setCaption('');
+          setSelectedImages([]);
+          setImageFiles([]);
+      }
     }
   };
   
@@ -328,3 +369,5 @@ export default function UploadPage() {
     </div>
   );
 }
+
+    
