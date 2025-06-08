@@ -1,18 +1,23 @@
-// This file is part of the reset and will be rebuilt.
-// For now, it's a minimal placeholder.
-// import {genkit} from 'genkit';
-// import {googleAI} from '@genkit-ai/googleai';
 
-// export const ai = genkit({
-//   plugins: [googleAI()],
-//   model: 'googleai/gemini-2.0-flash',
-// });
+'use server';
 
-console.log("Genkit configuration (placeholder) loaded.");
+import {genkit} from 'genkit';
+import {googleAI} from '@genkit-ai/googleai';
+// Import other Genkit plugins as needed, e.g., for Firebase or Dotprompt
+// import {firebase} from '@genkit-ai/firebase';
+// import {dotprompt} from '@genkit-ai/dotprompt';
 
-// Minimal export to satisfy potential imports
-export const ai = {
-  defineFlow: (config: any, handler: any) => handler,
-  definePrompt: (config: any) => (input: any) => Promise.resolve({ output: {} }),
-  generate: (options: any) => Promise.resolve({ text: "AI Generated Text Placeholder", output: {} }),
-};
+// Initialize Genkit with the Google AI plugin.
+// Add other plugins to the array if you're using them.
+export const ai = genkit({
+  plugins: [
+    googleAI(),
+    // firebase(), // Example: if deploying flows to Firebase Functions
+    // dotprompt(),   // Example: if using .prompt files for prompt management
+  ],
+  // In Genkit v1.x, options like logLevel and enableTracingAndMetrics are typically
+  // configured differently (e.g., via environment variables for some plugins,
+  // or are default behaviors). Refer to specific plugin documentation if needed.
+});
+
+console.log("Genkit (ai object) initialized in @/ai/genkit.ts");
